@@ -49,6 +49,8 @@
   "resolutions": {
     "adm-zip": "^0.6.1",
     "solhint/glob": "^14.0.6",
+    "hardhat-gas-reporter/glob": "^14.0.6",
+    "hardhat/ws": "^7.5.14",
     "undici": "^6.28.0",
     "elliptic": "^6.6.1",
     "lodash": "^4.18.1",
