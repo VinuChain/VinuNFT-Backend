@@ -222,9 +222,9 @@ The Marketplace interface differs by generation:
 | Commission setter | `setCommissionAccount(address)` | `setCommissionAccount(address)` |
 | Event the setter emits | none | `CommissionAccountChanged(address,address)` |
 | Parameter bounds the setter declares | none | `_commissionAccount != address(0)` |
-| `MAX_PLATFORM_FEE_PERCENTAGE()` (`0x8e97154a`) | no getter; the call reverts | public constant, `1000` |
+| `MAX_PLATFORM_FEE_PERCENTAGE()` (`0x8e97154a`) | no getter; the call reverts | public constant, `1000` (basis points, 10%) |
 | `MAX_AMOUNT()` (`0xd40dc870`) | internal storage, no getter; the call reverts | public constant, `type(int256).max` |
-| `platformFeePercentage()` (`0xcdd78cfc`) | `500` | `500` at construction |
+| `platformFeePercentage()` (`0xcdd78cfc`) | `500` (5%) | `500` (5%) at construction |
 
 Sources: the deployed generation's verified [`NFTCommissions.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/NFTCommissions.sol) and [`Marketplace.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/Marketplace.sol), and this repository's [`contracts/`](contracts). The deployed getters were read with `eth_call` on chain 207 at block 15728596.
 

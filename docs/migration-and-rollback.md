@@ -65,8 +65,8 @@ frontend ABI declares exactly one `totalSupply`.
 3. Only then run the sync tool. It refuses to write an ABI that reintroduces an
    overload still called by bare name, so step 3 cannot land without step 1.
 
-Nothing here applies to the current generation: while v1 is live the ABI has one
-`totalSupply` and the assertion stays green as written.
+Nothing here applies to the current generation: while v1 is live the
+frontend ABI has one `totalSupply` and the assertion stays green as written.
 
 ## Migrating to a new generation
 
@@ -90,18 +90,17 @@ Nothing here applies to the current generation: while v1 is live the ABI has one
 4. **Verify the source.**
    `hardhat verify --network vinuchain <address> <constructor args…>`.
    `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`.
-   vinuscan.com is no longer a VinuChain explorer; don't use it. Note that the `vinuchain`
-   network only exists when both `VINUCHAIN_RPC_URL` and `DEPLOYER_PRIVATE_KEY`
-   are set — without them `networks` is `{}` and there is nothing to verify
-   against.
+   vinuscan.com is no longer a VinuChain explorer; don't use it.
+   Note that the `vinuchain` network only exists when both `VINUCHAIN_RPC_URL`
+   and `DEPLOYER_PRIVATE_KEY` are set — without them `networks` is `{}` and
+   there is nothing to verify against.
 5. **Record it.** Add a `deployments/vinuchain-207-v2.json` in the same shape:
    addresses, first blocks, creation txs, runtime bytecode hashes, decoded
    constructor arguments, compiler settings. Then
    `yarn verify:deployment --record deployments/vinuchain-207-v2.json` — the
    flag is what points the gate at the new generation; without it the gate
    re-checks v1 and reports OK for a record it never opened. A generation that
-   is not recorded cannot be verified later, and the previous explorer host has
-   already vanished once.
+   is not recorded cannot be verified later.
 6. **Add the new generation to `src/config.js` by hand, then sync.** The sync
    tool rewrites values that already exist; it does not invent a generation. Add
    a `v2:` block beside `v1:` in both `contractAddresses` and `firstBlocks` —
@@ -152,9 +151,11 @@ rather than migrating it.
 ## Bytecode reproduction
 
 The deployed bytecode cannot be reproduced from this repository's current
-source: the source is newer (it makes `MAX_AMOUNT` a public constant, adds the
-`MAX_PLATFORM_FEE_PERCENTAGE` constant and the `NFTCommissions` events, and makes
-`buyToken` non-payable). The explorer's verification is the source-to-bytecode
+source: the source is newer. In the Marketplace it makes `MAX_AMOUNT` a public
+constant, adds the `MAX_PLATFORM_FEE_PERCENTAGE` constant and the
+`NFTCommissions` events, and makes `buyToken` non-payable. In TextNFT it builds
+the JSON strings with `StringUtils.escapeJSONString`. ImageNFT differs only in
+its metadata trailer. The explorer's verification is the source-to-bytecode
 proof for the deployed generation, and `yarn verify:deployment` asserts that
 proof is still present and still names the right contract.
 
