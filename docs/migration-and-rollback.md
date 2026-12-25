@@ -43,11 +43,10 @@ both. On chain 207 at block 15728596, `totalSupply()` (`0x18160ddd`) returns 100
 on TextNFT and 11 on ImageNFT, and `totalSupply(1)` on ImageNFT returns 10. The
 trap is the overload, not a missing function: the frontend ABIs carry only the
 one-argument form, and a full artifact carries both. The frontend calls
-`nftContract.totalSupply(id)` at
-`VinuNFT-Frontend/src/pages/nft/index.js`, and ethers v5 resolves that **by
-name**: with both overloads in the ABI the call is ambiguous and throws, so
-every NFT detail page loses its edition size. The guard is
-`VinuNFT-Frontend/test/audit-regressions.test.js:125-143`, which asserts the
+`nftContract.totalSupply(id)` at `VinuNFT-Frontend/src/pages/nft/index.js`, and
+ethers v5 resolves that **by name**: with both overloads in the ABI the call is
+ambiguous and throws, so every NFT detail page loses its edition size. The guard
+is `VinuNFT-Frontend/test/audit-regressions.test.js:125-143`, which asserts the
 frontend ABI declares exactly one `totalSupply`.
 
 **How the next deployment avoids it.** In one change, before any ABI is copied:
@@ -151,13 +150,14 @@ rather than migrating it.
 ## Bytecode reproduction
 
 The deployed bytecode cannot be reproduced from this repository's current
-source: the source is newer. In the Marketplace it makes `MAX_AMOUNT` a public
-constant, adds the `MAX_PLATFORM_FEE_PERCENTAGE` constant and the
-`NFTCommissions` events, and makes `buyToken` non-payable. In TextNFT it builds
-the JSON strings with `StringUtils.escapeJSONString`. ImageNFT differs only in
-its metadata trailer. The explorer's verification is the source-to-bytecode
-proof for the deployed generation, and `yarn verify:deployment` asserts that
-proof is still present and still names the right contract.
+source: the source is newer. In the Marketplace, among other changes, it makes
+`MAX_AMOUNT` a public constant, adds the `MAX_PLATFORM_FEE_PERCENTAGE` constant
+and the `NFTCommissions` events, and makes `buyToken` non-payable. In TextNFT it
+builds the JSON strings with `StringUtils.escapeJSONString`. ImageNFT's compiled
+bytecode differs only in its metadata trailer. The explorer's verification is
+the source-to-bytecode proof for the deployed generation, and
+`yarn verify:deployment` asserts that proof is still present and still names the
+right contract.
 
 For a future generation, reproducibility needs the compiler settings JSON to
 match byte for byte, not just the compiler version: adding `evmVersion` to

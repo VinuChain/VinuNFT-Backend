@@ -59,10 +59,10 @@ for (const nftType of ["text", "image"] as const) {
          * `totalSupply()` returns 100 on TextNFT and 11 on ImageNFT, and
          * `totalSupply(1)` returns 10 on ImageNFT), so the trap is the
          * overload, not a missing function. The frontend ABI carries only the
-         * one-argument form; regenerating those ABIs from these artifacts
-         * would introduce the ambiguity and break the
-         * frontend's `totalSupply(id)` call. VN-DEPLOY-001 must handle that,
-         * and the frontend suite asserts the ABI has exactly one overload.
+         * one-argument form; regenerating those ABIs from these artifacts would
+         * introduce the ambiguity and break the frontend's `totalSupply(id)`
+         * call. VN-DEPLOY-001 must handle that, and the frontend suite asserts
+         * the ABI has exactly one overload.
          */
         async function assertSupplyMatchesBalances(id: bigint, holders: string[]) {
             const balances = await Promise.all(holders.map((h) => nft.balanceOf(h, id)));

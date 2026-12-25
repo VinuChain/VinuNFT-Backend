@@ -215,7 +215,7 @@ yarn hardhat verify --network vinuchain <deployed-address> <constructor-args...>
 
 The marketplace owner can pause/unpause trading and manage platform fees. Fee increases must wait through the 7-day timelock; decreases apply immediately.
 
-The Marketplace interface differs by generation:
+The commission setter and these getters compare as follows:
 
 | | Deployed generation (`0xcA396A95E0EB8B6804e25F9db131780a60564047`) | This source (next generation) |
 |---|---|---|

@@ -3,9 +3,10 @@
  * Deployment record gate: does deployments/vinuchain-207.json still describe
  * what is actually deployed?
  *
+ * vinuscan.com is no longer a VinuChain explorer; don't use it.
+ *
  * The record is the only place the deployed generation's constructor arguments
  * exist inside this repository — they were read out of a third-party explorer.
- * vinuscan.com is no longer a VinuChain explorer; don't use it.
  * A transcription nobody re-checks is a guess, so this checks it:
  *
  *   1. bytecode — keccak256(eth_getCode(address)) equals runtimeCodeHash. This

@@ -13,10 +13,10 @@ const networkName = "vinuchain";
 const expectedChainId = Number(process.env.VINUCHAIN_CHAIN_ID || "207");
 // vinuscan.com is no longer a VinuChain explorer; don't use it.
 // testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
-// The live Blockscout for chain 207 is
-// mainnet.vinuexplorer.org, which serves module=contract&action=getsourcecode
-// unauthenticated for all three deployed contracts. These defaults must stay in
-// step with hardhat.config.ts, which is the whole point of this check.
+// The live Blockscout for chain 207 is mainnet.vinuexplorer.org, which serves
+// module=contract&action=getsourcecode unauthenticated for all three deployed
+// contracts. These defaults must stay in step with hardhat.config.ts, which is
+// the whole point of this check.
 const expectedApiUrl =
   process.env.VINUCHAIN_EXPLORER_API_URL || "https://mainnet.vinuexplorer.org/api";
 const expectedBrowserUrl =
