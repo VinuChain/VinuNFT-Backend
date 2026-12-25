@@ -46,8 +46,8 @@ The dev tree's advisory counts are not actionable here. `hardhat`, `solhint`,
 developer machine or a CI runner and never reach a compiled or deployed
 artifact, so `--groups dependencies` is the correct scope rather than a
 convenient one. The gate is falsifiable: moving `hardhat-gas-reporter` into
-`dependencies` makes `yarn audit:prod` exit 30 with 33 advisories over 138
-packages, rooted in its `@ethersproject`/`elliptic`/`bn.js` chain.
+`dependencies` makes `yarn audit:prod` exit non-zero, through its
+`@ethersproject`/`elliptic` chain.
 
 `@openzeppelin/contracts` resolves to 5.0.2 while `^5.0.2` permits any newer
 5.x. Do not bump it here: a different OpenZeppelin version changes the compiled
