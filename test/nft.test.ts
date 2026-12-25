@@ -34,16 +34,16 @@ describe("NFT", function () {
         it("escapes contract metadata JSON for user-controlled strings", async function () {
             const TextNFT = await hre.ethers.getContractFactory("TextNFT");
             const textNFT = await TextNFT.deploy(
-                'Text "NFT" \\ snowman',
+                'Text "NFT" \\ ☃',
                 "ZNG",
-                "line one\nline two\tunicode: cafe",
+                "line one\nline two\tunicode: café",
                 "ipfs://image\\path",
                 "https://example.com/\"collection\""
             );
 
             const parsedContractURI = parseMetadataURI(await textNFT.contractURI());
-            expect(parsedContractURI.name).to.equal('Text "NFT" \\ snowman');
-            expect(parsedContractURI.description).to.equal("line one\nline two\tunicode: cafe");
+            expect(parsedContractURI.name).to.equal('Text "NFT" \\ ☃');
+            expect(parsedContractURI.description).to.equal("line one\nline two\tunicode: café");
             expect(parsedContractURI.image).to.equal("ipfs://image\\path");
             expect(parsedContractURI.external_link).to.equal('https://example.com/"collection"');
         });
@@ -177,12 +177,12 @@ describe("NFT", function () {
                 if (nftType === "text") {
                     it("escapes token metadata JSON for UTF-8 and control characters", async function () {
                         const textNFT = nftContract as TextNFT;
-                        const text = "Hello \"Bob\" \\ cafe\nsecond line";
+                        const text = "Hello \"Bob\" \\ café\nsecond line";
 
                         await textNFT.connect(alice).mint(
                             encodeTextURI(text),
-                            'Story "One" \\ cafe',
-                            "Description with newline\nand tab\tcharacters",
+                            'Story "One" \\ café',
+                            "Description with newline\nand tab\tcharacters ☃",
                             1,
                             0,
                             alice.address,
@@ -190,8 +190,8 @@ describe("NFT", function () {
                         );
 
                         const parsedURI = parseMetadataURI(await textNFT.uri(1));
-                        expect(parsedURI.name).to.equal('Story "One" \\ cafe');
-                        expect(parsedURI.description).to.equal("Description with newline\nand tab\tcharacters");
+                        expect(parsedURI.name).to.equal('Story "One" \\ café');
+                        expect(parsedURI.description).to.equal("Description with newline\nand tab\tcharacters ☃");
                         expect(parsedURI.text_uri).to.equal(encodeTextURI(text));
                     });
                 }

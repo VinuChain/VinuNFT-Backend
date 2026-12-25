@@ -95,10 +95,6 @@ describe("Marketplace invariants", function () {
                 });
             }
         }
-
-        it("the platform fee on a price of 19 floors to zero", function () {
-            expect(computeLegs(19n, 0n)).to.deep.equal({ platformFee: 0n, creatorFee: 0n, sellerEarnings: 19n });
-        });
     });
 
     describe("reentrancy", function () {

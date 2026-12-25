@@ -170,7 +170,7 @@ describe("Marketplace event contract", function () {
         ],
     } as const;
 
-    for (const eventName of ["TokenListed", "TokenDelisted", "TokenPurchased"] as const) {
+    for (const eventName of Object.keys(EXPECTED) as (keyof typeof EXPECTED)[]) {
         const fields = EXPECTED[eventName];
         it(`${eventName} keeps its parameter names and indexing`, async function () {
             const fragment = marketplace.interface.getEvent(eventName);

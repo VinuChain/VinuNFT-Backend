@@ -32,7 +32,7 @@ const crlf = (text: string) => text.replace(/\r?\n/g, "\r\n");
  * stores them (docs/explorer-verification.md explains the ImageNFT case);
  * Vinuchain-Lists stores all six in LF.
  */
-export function deployedSources(): Record<string, string> {
+function deployedSources(): Record<string, string> {
     const sources: Record<string, string> = {};
     for (const name of ["TextNFT", "Marketplace", "MetadataUtils", "NFTCommissions", "StringUtils"]) {
         sources[`contracts/${name}.sol`] = crlf(readDeployedSource(`${name}.sol`));

@@ -23,8 +23,8 @@ That commit stores its files with mixed line endings:
 | 18 files from `@openzeppelin/contracts` 5.0.2 | LF | as published |
 
 The earlier submission had `ImageNFT.sol` with CRLF, which is why it matched only
-partially. Read the files from the git objects, as below. A checkout with
-`core.autocrlf` on rewrites the line endings and changes the hash.
+partially. To get the exact bytes, use `git cat-file blob 53e2fbc:<path>`. A
+checkout with `core.autocrlf` on rewrites the line endings and changes the hash.
 
 ## Settings
 
@@ -43,3 +43,8 @@ with these settings and checks the full runtime hash, metadata included, against
 `runtimeCodeHash` in [`deployments/vinuchain-207.json`](../deployments/vinuchain-207.json).
 `test/deployed-generation/chain207.test.ts` checks the same hash against
 `eth_getCode` on chain 207.
+
+On 2026-12-25 the creation code built this way was also equal to the input of the
+creation transaction
+`0xbbeabd40707be0edfd52da535599ff4abf94e655e9bd846eb12c979f8f5158e4`
+(7,362 bytes).

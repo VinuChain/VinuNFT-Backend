@@ -339,7 +339,7 @@ describe("Marketplace", function () {
                     await expectNoListing(tokenId, listingId);
                 });
 
-                it('fails to delist a token that does not exist', async function () {
+                it('fails to delist a listing that does not exist', async function () {
                     const tokenId = await mintStandardNft(alice);
                     await nftContract.connect(alice).setApprovalForAll(marketplace, true);
                     await expect(
