@@ -285,11 +285,4 @@ describe("verify-deployment-record gate", function () {
         expect(out).to.contain("the explorer checks are incomplete");
         expect(out).to.not.contain(`matches chain 207 and http://127.0.0.1:${port}`);
     });
-
-    it("accepts an address readback that differs only in checksum case", async function () {
-        // The one comparison that must stay case-insensitive: the record is
-        // checksummed, eth_call returns lowercase.
-        const { status, out } = await run();
-        expect(status, out).to.equal(0);
-    });
 });

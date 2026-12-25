@@ -1,3 +1,4 @@
+import { time } from "@nomicfoundation/hardhat-toolbox/network-helpers";
 import { expect } from "chai";
 import hre from "hardhat";
 import { Marketplace } from "../typechain-types";
@@ -5,8 +6,7 @@ import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 
 /**
  * Every privileged operation on the Marketplace, and every way the privilege
- * itself can move. The suite covered what the owner may do; nothing covered
- * ownership changing hands, or what remains reachable once it is renounced.
+ * itself can move.
  */
 describe("Marketplace administration", function () {
     let marketplace: Marketplace;
@@ -111,6 +111,57 @@ describe("Marketplace administration", function () {
         );
     });
 
+    it('decreases the platform commission', async function () {
+        await expect(
+            marketplace.decreasePlatformFeePercentage(100)
+        ).to.emit(marketplace, "PlatformFeePercentageDecreased").withArgs(500, 100);
+
+        expect(await marketplace.platformFeePercentage()).to.equal(100);
+    });
+
+    it('increases the platform commission after waiting', async function () {
+        const requestTx = await marketplace.requestPlatformFeePercentageIncrease(800);
+        const lock = await marketplace.lock();
+        await expect(requestTx)
+            .to.emit(marketplace, "PlatformFeePercentageIncreaseRequested")
+            .withArgs(500, 800, lock);
+        expect(await marketplace.newPlatformFeePercentage()).to.equal(800);
+
+        await time.setNextBlockTimestamp((await time.latest()) + 3600 * 24 * 7);
+
+        await expect(
+            marketplace.applyPlatformFeePercentageIncrease()
+        ).to.emit(marketplace, "PlatformFeePercentageIncreaseApplied").withArgs(500, 800);
+        expect(await marketplace.platformFeePercentage()).to.equal(800);
+        expect(await marketplace.newPlatformFeePercentage()).to.equal(0);
+        expect(await marketplace.lock()).to.equal(0);
+    });
+
+    it('rejects platform commission increases above MAX_PLATFORM_FEE_PERCENTAGE', async function () {
+        const ceiling = await marketplace.MAX_PLATFORM_FEE_PERCENTAGE();
+        expect(ceiling).to.equal(1000n);
+
+        await expect(
+            marketplace.requestPlatformFeePercentageIncrease(ceiling + 1n)
+        ).to.be.revertedWith('NFTCommissions: platform fee percentage cannot exceed MAX_PLATFORM_FEE_PERCENTAGE');
+    });
+
+    it('fails to increase the platform commission without first requesting it', async function () {
+        await expect(
+            marketplace.applyPlatformFeePercentageIncrease()
+        ).to.be.revertedWith('NFTCommissions: platform fee percentage increase must be first requested');
+    });
+
+    it('fails to increase the platform commission too soon after requesting it', async function () {
+        await marketplace.requestPlatformFeePercentageIncrease(800);
+
+        await time.setNextBlockTimestamp((await time.latest()) + 3600 * 24);
+
+        await expect(
+            marketplace.applyPlatformFeePercentageIncrease()
+        ).to.be.revertedWith('NFTCommissions: platform fee percentage increase is locked');
+    });
+
     it("a decrease abandons any armed fee increase, so it cannot fire without fresh notice", async function () {
         await marketplace.requestPlatformFeePercentageIncrease(900);
         expect(await marketplace.newPlatformFeePercentage()).to.equal(900n);
@@ -121,9 +172,8 @@ describe("Marketplace administration", function () {
         expect(await marketplace.newPlatformFeePercentage()).to.equal(0n);
         expect(await marketplace.lock()).to.equal(0n);
 
-        // Without this, a matured request survived the decrease and could jump
-        // the fee straight back to 9% with no further notice to users.
-        const { time } = await import("@nomicfoundation/hardhat-toolbox/network-helpers");
+        // A matured request that survived the decrease could jump the fee
+        // straight back to 9% with no further notice to users.
         await time.setNextBlockTimestamp((await time.latest()) + 3600 * 24 * 7);
         await expect(
             marketplace.applyPlatformFeePercentageIncrease()
@@ -134,7 +184,7 @@ describe("Marketplace administration", function () {
     it("the fee-governance direction guards hold in both directions", async function () {
         // Each function names a direction, and only the direction check stops
         // one from doing the other's job: without it "decrease" could raise the
-        // fee with no timelock and no notice at all. Neither guard had a test.
+        // fee with no timelock and no notice at all.
         const current = await marketplace.platformFeePercentage();
         expect(current).to.equal(500n);
 
