@@ -1,46 +1,13 @@
-import {
-    time,
-    loadFixture,
-} from "@nomicfoundation/hardhat-toolbox/network-helpers";
-import { anyValue } from "@nomicfoundation/hardhat-chai-matchers/withArgs";
 import { expect } from "chai";
 import hre from "hardhat";
-import { ImageNFT, TextNFT, TextNFT__factory } from "../typechain-types";
+import { ImageNFT, TextNFT } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { BigNumberish } from "ethers";
-
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-
-const toBase64 = (data: string) => Buffer.from(data).toString("base64");
-const base64ToBytes = (data: string) => Buffer.from(data, "base64");
-
-function parseContractURI(contractURI: string) {
-    expect(contractURI).to.match(/^data:application\/json;base64,/);
-    const data = contractURI.split(",")[1];
-
-    return JSON.parse(Buffer.from(data, "base64").toString("utf8"));
-}
-
-function encodeContractURI(data: any) {
-    return `data:application/json;base64,${btoa(JSON.stringify(data))}`;
-}
-
-function parseTextURI(textURI: string) {
-    expect(textURI).to.match(/^data:text\/plain;base64,/);
-    const data = textURI.split(",")[1];
-    return atob(data);
-}
-
-function encodeTextURI(text: string) {
-    return `data:text/plain;base64,${btoa(text)}`;
-}
-
+import { encodeTextURI, parseMetadataURI, parseTextURI } from "./helpers";
 
 describe("NFT", function () {
     describe("deployment", function () {
         it("deploys TextNFT", async function () {
-            const [deployer] = await hre.ethers.getSigners();
-
             const TextNFT = await hre.ethers.getContractFactory("TextNFT");
             const textNFT = await TextNFT.deploy(
                 "TextNFT",
@@ -57,7 +24,7 @@ describe("NFT", function () {
 
             const contractURI = await textNFT.contractURI();
 
-            const parsedContractURI = parseContractURI(contractURI);
+            const parsedContractURI = parseMetadataURI(contractURI);
             expect(parsedContractURI.name).to.equal("TextNFT");
             expect(parsedContractURI.description).to.equal("text description");
             expect(parsedContractURI.image).to.equal("text image uri");
@@ -67,25 +34,18 @@ describe("NFT", function () {
         it("escapes contract metadata JSON for user-controlled strings", async function () {
             const TextNFT = await hre.ethers.getContractFactory("TextNFT");
             const textNFT = await TextNFT.deploy(
-                'Text "NFT" \\ snowman',
+                'Text "NFT" \\ ☃',
                 "ZNG",
-                "line one\nline two\tunicode: cafe",
+                "line one\nline two\tunicode: café",
                 "ipfs://image\\path",
                 "https://example.com/\"collection\""
             );
 
-            const parsedContractURI = parseContractURI(await textNFT.contractURI());
-            expect(parsedContractURI.name).to.equal('Text "NFT" \\ snowman');
-            expect(parsedContractURI.description).to.equal("line one\nline two\tunicode: cafe");
+            const parsedContractURI = parseMetadataURI(await textNFT.contractURI());
+            expect(parsedContractURI.name).to.equal('Text "NFT" \\ ☃');
+            expect(parsedContractURI.description).to.equal("line one\nline two\tunicode: café");
             expect(parsedContractURI.image).to.equal("ipfs://image\\path");
             expect(parsedContractURI.external_link).to.equal('https://example.com/"collection"');
-        });
-
-        it('deploys ImageNFT', async function () {
-            const [deployer] = await hre.ethers.getSigners();
-
-            const ImageNFT = await hre.ethers.getContractFactory("ImageNFT");
-            const imageNFT = await ImageNFT.deploy();
         });
     });
     for (const nftType of ["image", "text"]) {
@@ -93,15 +53,11 @@ describe("NFT", function () {
             // The revert strings are prefixed with the contract's own name.
             const label = nftType === "image" ? "ImageNFT" : "TextNFT";
             let nftContract: TextNFT | ImageNFT;
-            let deployer: HardhatEthersSigner;
             let alice: HardhatEthersSigner;
             let bob: HardhatEthersSigner;
 
             beforeEach(async function () {
-                const [d, a, b] = await hre.ethers.getSigners();
-                deployer = d;
-                alice = a;
-                bob = b;
+                [, alice, bob] = await hre.ethers.getSigners();
 
                 if (nftType === "image") {
                     const ImageNFT = await hre.ethers.getContractFactory("ImageNFT");
@@ -119,18 +75,9 @@ describe("NFT", function () {
             });
 
             async function mintStandardNft(minter: HardhatEthersSigner,
-                { amount, feeRecipient, fee }: { amount?: BigNumberish, feeRecipient?: string, fee?: number }
+                { amount = 1, feeRecipient = minter.address, fee = 0 }:
+                    { amount?: BigNumberish, feeRecipient?: string, fee?: number } = {}
             ) {
-                if (amount === undefined) {
-                    amount = 1;
-                }
-                if (feeRecipient === undefined) {
-                    feeRecipient = minter.address;
-                }
-                if (fee === undefined) {
-                    fee = 0;
-                }
-
                 if (nftType === "image") {
                     await (nftContract as ImageNFT).connect(minter).mint(
                         "Hello Bob",
@@ -150,8 +97,7 @@ describe("NFT", function () {
                         Buffer.from("")
                     );
                 }
-                const tokenId = await nftContract.lastTokenId();
-                return tokenId;
+                return nftContract.lastTokenId();
             }
 
             describe("public accessors", function () {
@@ -186,9 +132,7 @@ describe("NFT", function () {
 
                 if (nftType === "text") {
                     it("returns the name and description stored at mint", async function () {
-                        // Both are in the deployed ABI, so a caller can and
-                        // does read them; neither had ever been executed.
-                        const tokenId = await mintStandardNft(alice, {});
+                        const tokenId = await mintStandardNft(alice);
                         const textNft = nftContract as TextNFT;
                         expect(await textNft.nameOf(tokenId)).to.equal("Text Test");
                         expect(await textNft.descriptionOf(tokenId)).to.equal("Text Description");
@@ -212,7 +156,6 @@ describe("NFT", function () {
 
                     expect(await nftContract["totalSupply()"]()).to.equal(1);
                     expect(await nftContract.lastTokenId()).to.equal(1);
-                    //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 
                     if (nftType === "image") {
                         const uri = await (nftContract as ImageNFT).uri(1);
@@ -234,21 +177,21 @@ describe("NFT", function () {
                 if (nftType === "text") {
                     it("escapes token metadata JSON for UTF-8 and control characters", async function () {
                         const textNFT = nftContract as TextNFT;
-                        const text = "Hello \"Bob\" \\ cafe\nsecond line";
+                        const text = "Hello \"Bob\" \\ café\nsecond line";
 
                         await textNFT.connect(alice).mint(
                             encodeTextURI(text),
-                            'Story "One" \\ cafe',
-                            "Description with newline\nand tab\tcharacters",
+                            'Story "One" \\ café',
+                            "Description with newline\nand tab\tcharacters ☃",
                             1,
                             0,
                             alice.address,
                             Buffer.from("")
                         );
 
-                        const parsedURI = parseContractURI(await textNFT.uri(1));
-                        expect(parsedURI.name).to.equal('Story "One" \\ cafe');
-                        expect(parsedURI.description).to.equal("Description with newline\nand tab\tcharacters");
+                        const parsedURI = parseMetadataURI(await textNFT.uri(1));
+                        expect(parsedURI.name).to.equal('Story "One" \\ café');
+                        expect(parsedURI.description).to.equal("Description with newline\nand tab\tcharacters ☃");
                         expect(parsedURI.text_uri).to.equal(encodeTextURI(text));
                     });
                 }
@@ -256,14 +199,12 @@ describe("NFT", function () {
 
             describe("burn", function () {
                 it('burns a token', async function () {
-
                     await mintStandardNft(alice, { amount: 10, feeRecipient: bob.address, fee: 1000 });
 
                     await nftContract.connect(alice).burn(alice.address, 1, 1);
 
                     expect(await nftContract["totalSupply()"]()).to.equal(9);
                     expect(await nftContract.lastTokenId()).to.equal(1);
-                    //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 
                     if (nftType === "image") {
                         const uri = await (nftContract as ImageNFT).uri(1);
@@ -284,6 +225,9 @@ describe("NFT", function () {
 
                     await nftContract.connect(alice).setApprovalForAll(bob.address, true);
                     await nftContract.connect(bob).burn(alice.address, 1, 1);
+
+                    expect(await nftContract.balanceOf(alice.address, 1)).to.equal(9);
+                    expect(await nftContract["totalSupply()"]()).to.equal(9);
                 });
 
                 it('burns all tokens', async function () {
@@ -293,7 +237,6 @@ describe("NFT", function () {
 
                     expect(await nftContract["totalSupply()"]()).to.equal(0);
                     expect(await nftContract.lastTokenId()).to.equal(1);
-                    //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 
                     if (nftType === "image") {
                         await expect(
@@ -306,16 +249,8 @@ describe("NFT", function () {
                     }
 
                     const royaltyInfo = await nftContract.royaltyInfo(1, 10000);
-                    expect(royaltyInfo[0]).to.equal(ZERO_ADDRESS);
+                    expect(royaltyInfo[0]).to.equal(hre.ethers.ZeroAddress);
                     expect(royaltyInfo[1]).to.equal(0);
-                });
-
-                it('fails to burn more tokens than there exit', async function () {
-                    await mintStandardNft(alice, { amount: 10, feeRecipient: bob.address, fee: 1000 });
-
-                    await expect(
-                        nftContract.connect(alice).burn(alice.address, 1, 11)
-                    ).to.be.reverted;
                 });
 
                 it('fails to burn more tokens than the user has', async function () {
@@ -333,7 +268,7 @@ describe("NFT", function () {
 
                     await expect(
                         nftContract.connect(bob).burn(alice.address, 1, 1)
-                    ).to.be.rejected;
+                    ).to.be.rejectedWith(`${label}: caller is not owner nor approved`);
                 });
             })
         })

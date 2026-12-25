@@ -2,19 +2,13 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { Marketplace, MockERC20, TextNFT } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
-
-const encodeTextURI = (text: string) =>
-    `data:text/plain;base64,${btoa(text)}`;
+import { encodeTextURI } from "./helpers";
 
 /**
  * The marketplace events are the contract's public data interface: the
  * frontend's activity and NFT history are built entirely by decoding them, and
  * any future indexer will be too. Argument order, argument *names*, and which
  * parameters are indexed are therefore part of the contract, not incidental.
- *
- * The rest of the suite exercises behaviour and asserts state. Nothing asserted
- * the emitted arguments, so a reordered or renamed parameter would have passed
- * every existing test while silently breaking every consumer.
  */
 describe("Marketplace event contract", function () {
     let nft: TextNFT;
@@ -51,8 +45,6 @@ describe("Marketplace event contract", function () {
         await paymentToken.connect(bob).mint(amount);
         await paymentToken.connect(bob).approve(await marketplace.getAddress(), amount);
     }
-
-    // --- argument order ------------------------------------------------------
 
     it("TokenListed carries nftAddress, tokenId, seller, listingId, amount, paymentToken, price", async function () {
         const tokenId = await mintAndApprove(10n);
@@ -150,8 +142,6 @@ describe("Marketplace event contract", function () {
         await expect(tx).to.emit(nft, "TransferSingle");
     });
 
-    // --- argument names and indexing ----------------------------------------
-
     const EXPECTED = {
         TokenListed: [
             ["_nftAddress", true],
@@ -180,9 +170,10 @@ describe("Marketplace event contract", function () {
         ],
     } as const;
 
-    for (const [eventName, fields] of Object.entries(EXPECTED)) {
+    for (const eventName of Object.keys(EXPECTED) as (keyof typeof EXPECTED)[]) {
+        const fields = EXPECTED[eventName];
         it(`${eventName} keeps its parameter names and indexing`, async function () {
-            const fragment = marketplace.interface.getEvent(eventName as any)!;
+            const fragment = marketplace.interface.getEvent(eventName);
 
             // Consumers read args by name. Note TokenListed uses `amount` while
             // TokenPurchased uses `_amount`; the frontend carries an explicit

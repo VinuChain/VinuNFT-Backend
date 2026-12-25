@@ -2,8 +2,7 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { ImageNFT, TextNFT } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
-
-const encodeTextURI = (text: string) => `data:text/plain;base64,${btoa(text)}`;
+import { encodeTextURI } from "./helpers";
 
 /**
  * The supply and provenance invariants every consumer relies on.
@@ -34,9 +33,8 @@ for (const nftType of ["text", "image"] as const) {
             minter: HardhatEthersSigner,
             amount: bigint,
             fee = 0,
-            recipient?: string
+            feeRecipient = minter.address
         ) {
-            const feeRecipient = recipient ?? minter.address;
             if (nftType === "image") {
                 await (nft as ImageNFT)
                     .connect(minter)
@@ -52,17 +50,8 @@ for (const nftType of ["text", "image"] as const) {
         /**
          * The defining ERC-1155 invariant: supply equals the sum of balances.
          *
-         * The explicit `totalSupply(uint256)` signature is required because
-         * OpenZeppelin 5's ERC1155Supply also declares a zero-argument
-         * `totalSupply()`, which makes the bare name ambiguous. The deployed
-         * generation implements both forms too (on chain 207 at block 15728596,
-         * `totalSupply()` returns 100 on TextNFT and 11 on ImageNFT, and
-         * `totalSupply(1)` returns 10 on ImageNFT), so the trap is the
-         * overload, not a missing function. The frontend ABI carries only the
-         * one-argument form; regenerating those ABIs from these artifacts would
-         * introduce the ambiguity and break the frontend's `totalSupply(id)`
-         * call. VN-DEPLOY-001 must handle that, and the frontend suite asserts
-         * the ABI has exactly one overload.
+         * The signature is explicit because OpenZeppelin 5 also declares a
+         * zero-argument `totalSupply()`, which makes the bare name ambiguous.
          */
         async function assertSupplyMatchesBalances(id: bigint, holders: string[]) {
             const balances = await Promise.all(holders.map((h) => nft.balanceOf(h, id)));

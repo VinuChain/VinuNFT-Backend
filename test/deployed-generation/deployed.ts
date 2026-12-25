@@ -4,7 +4,7 @@ import {
     TASK_COMPILE_SOLIDITY_RUN_SOLC,
     TASK_COMPILE_SOLIDITY_RUN_SOLCJS,
 } from "hardhat/builtin-tasks/task-names";
-import { getBytes, hexlify, keccak256 } from "ethers";
+import { keccak256 } from "ethers";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readDeployedSource } from "../../scripts/fetch-deployed-sources";
@@ -32,7 +32,7 @@ const crlf = (text: string) => text.replace(/\r?\n/g, "\r\n");
  * stores them (docs/explorer-verification.md explains the ImageNFT case);
  * Vinuchain-Lists stores all six in LF.
  */
-export function deployedSources(): Record<string, string> {
+function deployedSources(): Record<string, string> {
     const sources: Record<string, string> = {};
     for (const name of ["TextNFT", "Marketplace", "MetadataUtils", "NFTCommissions", "StringUtils"]) {
         sources[`contracts/${name}.sol`] = crlf(readDeployedSource(`${name}.sol`));
@@ -103,24 +103,6 @@ export async function compile(sources: Record<string, string>): Promise<Record<s
 let deployedGeneration: Promise<Record<ContractName, Compiled>> | undefined;
 export const compileDeployed = () =>
     (deployedGeneration ??= compile(deployedSources()) as Promise<Record<ContractName, Compiled>>);
-
-export const fixture = (name: ContractName) =>
-    readFileSync(join(__dirname, "fixtures", `${name}-runtime.hex`), "utf8").trim();
-
-/** Splits off the CBOR metadata trailer, whose length is in the last two bytes. */
-export function splitMetadata(runtime: string): { executable: string; trailer: string } {
-    const bytes = getBytes(runtime);
-    const length = (bytes[bytes.length - 2] << 8) | bytes[bytes.length - 1];
-    const cut = bytes.length - 2 - length;
-    if (cut <= 0) throw new Error(`metadata length ${length} does not fit ${bytes.length} bytes of code`);
-    return { executable: hexlify(bytes.slice(0, cut)), trailer: hexlify(bytes.slice(cut)) };
-}
-
-/** Compares runtime code without ever mixing full and metadata-stripped bytes. */
-export function compareRuntime(a: string, b: string): "full" | "metadata only" | "different" {
-    if (a.toLowerCase() === b.toLowerCase()) return "full";
-    return splitMetadata(a).executable === splitMetadata(b).executable ? "metadata only" : "different";
-}
 
 /** The record's runtimeCodeHash is a full hash, metadata included. */
 export function assertRecordedCode(name: ContractName, runtime: string): void {

@@ -303,7 +303,8 @@ function slotOverrides({ layout }: Compiled, values: Values): Record<string, str
 }
 
 let probe: Promise<Record<string, Compiled>> | undefined;
-const compileProbe = () => (probe ??= compile({ "Probe.sol": readFileSync(join(__dirname, "Probe.sol"), "utf8") }));
+const source = (path: string) => readFileSync(join(__dirname, path), "utf8");
+const compileProbe = () => (probe ??= compile({ "Probe.sol": source("Probe.sol"), "MockERC20.sol": source("../../contracts/test/MockERC20.sol") }));
 
 const ERRORS = new Interface(["error Error(string)", "error OwnableUnauthorizedAccount(address)", "error EnforcedPause()"]);
 
@@ -318,7 +319,7 @@ function describeRevert(data: string): string {
 /** Runs one scenario in one eth_call: offline on `code`, or without it on the chain's own code. */
 export async function runScenario(send: Send, scenario: Scenario, block: string, code?: Record<ContractName, string>): Promise<string[]> {
     const contracts = await compileDeployed();
-    const { Actor, Token } = await compileProbe();
+    const { Actor, MockERC20: Token } = await compileProbe();
     const interfaces = { ...Object.fromEntries(CONTRACTS.map((n) => [n, new Interface(contracts[n].abi)])), Token: new Interface(Token.abi) } as Record<string, Interface>;
 
     const overrides: Record<string, { code?: string; stateDiff?: Record<string, string> }> = { [TOKEN]: { code: Token.runtime } };
