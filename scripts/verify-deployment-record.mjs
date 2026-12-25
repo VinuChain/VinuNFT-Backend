@@ -8,8 +8,9 @@
  * A transcription nobody re-checks is a guess, so this checks it:
  *
  *   1. bytecode — keccak256(eth_getCode(address)) equals runtimeCodeHash. This
- *      is the identity of the deployed generation; local recompilation cannot
- *      reproduce it, because this repository's source is strictly newer.
+ *      is the identity of the deployed generation. This repository's source is
+ *      newer and compiles to different code; test/deployed-generation/code.test.ts
+ *      reproduces the deployed code from its verified sources.
  *   1b. creationTx — its receipt created THIS address, in the block recorded as
  *      firstBlock. Neither field is reachable from an address lookup, and
  *      firstBlock is copied into the frontend's activity scan window, where a
@@ -199,6 +200,6 @@ console.log(
     `\nOK: ${shownRecordPath} matches chain ${record.chainId}` +
         (explorerSkipped.size ? "; the explorer checks are incomplete, see the notes.\n" : ` and ${record.explorer}.\n`) +
         "NOT checked here: that this repository's source compiles to the deployed bytecode — it does not, " +
-        "and is not meant to. The deployed generation is older; the explorer's verification is the " +
-        "source-to-bytecode proof for it."
+        "and is not meant to. The deployed generation is older; test/deployed-generation/code.test.ts " +
+        "reproduces it from its verified sources."
 );

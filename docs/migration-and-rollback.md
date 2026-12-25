@@ -154,12 +154,12 @@ source: the source is newer. In the Marketplace, among other changes, it makes
 `MAX_AMOUNT` a public constant, adds the `MAX_PLATFORM_FEE_PERCENTAGE` constant
 and the `NFTCommissions` events, and makes `buyToken` non-payable. In TextNFT it
 builds the JSON strings with `StringUtils.escapeJSONString`. ImageNFT's compiled
-bytecode differs only in its metadata trailer. The explorer's verification is
-the source-to-bytecode proof for the deployed generation, and
-`yarn verify:deployment` asserts that proof is still present and still names the
-right contract.
+bytecode differs only in its metadata trailer.
 
-ImageNFT's deployed bytecode can be reproduced in full from commit `53e2fbc`: see
+`test/deployed-generation/code.test.ts` reproduces all three deployed contracts in
+full from their verified sources, which `yarn test` downloads on its first run.
+`yarn verify:deployment` asserts that the explorer's verification is still present
+and still names the right contract. For ImageNFT's settings and line endings, see
 [`docs/explorer-verification.md`](explorer-verification.md).
 
 For a future generation, reproducibility needs the compiler settings JSON to
