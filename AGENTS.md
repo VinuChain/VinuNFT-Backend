@@ -6,7 +6,7 @@ Hardhat contracts for VinuNFT (`TextNFT`, `ImageNFT`, `Marketplace`). The fronte
 
 Node 22 (`.nvmrc`), Yarn 1: `yarn install --frozen-lockfile` first.
 
-- CI gate (`hardhat` job): `yarn audit:prod`, `yarn compile`, `yarn lint` (solhint; warnings OK, errors 0), `yarn test` (includes the Hardhat-network deployment rehearsal), `yarn coverage` (CI enforces minimums in `.github/workflows/test.yml`).
+- CI gate (`hardhat` job): `yarn audit:prod`, `yarn compile`, `yarn typecheck`, `yarn lint` (solhint; warnings OK, errors 0), `yarn test` (includes the Hardhat-network deployment rehearsal), `yarn coverage` (CI enforces minimums in `.github/workflows/test.yml`).
 - Slither (required `slither` check, fails on Medium+): `yarn compile && slither . --config-file slither.config.json` must exit 0.
 - `yarn verify:deployment`: read-only; checks `deployments/vinuchain-207.json` against chain 207 and the explorer. Pass `--record deployments/<file>.json` for a new generation.
 - `yarn size` is informational.
