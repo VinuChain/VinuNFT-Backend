@@ -8,14 +8,16 @@ import { compile, compileDeployed, Compiled, CONTRACTS, ContractName, RECORD } f
  * One list of behaviours, run two ways: offline on the Hardhat network against
  * the compiled verified sources, and weekly on chain 207 against the live code.
  * Each scenario is a single eth_call with state overrides, so nothing is ever
- * sent, signed or stored. The slots a scenario depends on are overridden, so
- * the outcome does not change as the live contracts are used.
+ * sent, signed or stored. Settings and counters that change with use are
+ * overridden, and the rest relies on ids and addresses nobody uses, so outcomes
+ * stay the same as the live contracts are used. The live values of overridden
+ * slots are therefore not checked here.
  */
 
-export type Send = (method: string, params: unknown[]) => Promise<any>;
+type Send = (method: string, params: unknown[]) => Promise<any>;
 
 const address = (n: number) => zeroPadValue(toBeHex(0xace000 + n), 20);
-export const ACTORS = { runner: address(1), owner: address(2), seller: address(3), buyer: address(4), commission: address(5), creator: address(6) };
+const ACTORS = { runner: address(1), owner: address(2), seller: address(3), buyer: address(4), commission: address(5), creator: address(6) };
 type ActorName = keyof typeof ACTORS;
 const TOKEN = address(9);
 
@@ -25,7 +27,7 @@ const TARGETS = { ...Object.fromEntries(CONTRACTS.map((name) => [name, RECORD[na
 >;
 
 // Far above any live id, so a scenario's tokens never exist on chain already.
-export const FIRST_ID = 1_000_001n;
+const FIRST_ID = 1_000_001n;
 const PRICE = 1_000n;
 const WEEK = 7n * 24n * 60n * 60n;
 
@@ -71,8 +73,8 @@ const fund: Step[] = [
     ["buyer", "Token", "mint(uint256)", 1_000_000n],
     ["buyer", "Token", "approve(address,uint256)", TARGETS.Marketplace, 1_000_000n],
 ];
-const buy = (amount: bigint, price = PRICE): Step => [
-    "buyer", "Marketplace", "buyToken(address,uint256,uint256,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, 0n, amount, price,
+const buy = (amount: bigint, price = PRICE, actor: ActorName = "buyer"): Step => [
+    actor, "Marketplace", "buyToken(address,uint256,uint256,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, 0n, amount, price,
 ];
 const edit = (price: bigint, amount: bigint, expected: bigint, actor: ActorName = "seller"): Step => [
     actor, "Marketplace", "editListing(address,uint256,uint256,uint256,int256,int256)", TARGETS.TextNFT, FIRST_ID, 0n, price, amount, expected,
@@ -198,6 +200,20 @@ export const SCENARIOS: Scenario[] = [
         expected: [`${FIRST_ID}`, "", "", "", "true", "", "", UNLISTED, "0", "10"],
     },
     {
+        name: "buying checks the amount, the buyer, the allowance and the seller's balance",
+        storage: { Marketplace: MARKET, TextNFT: TEXT },
+        steps: [
+            mintText("plain"), ...list, buy(0n), buy(1n, PRICE, "seller"), buy(1n), ...fund,
+            ["seller", "TextNFT", "burn(address,uint256,uint256)", ACTORS.seller, FIRST_ID, 8n],
+            buy(3n), listing, buy(2n), listing, held("buyer"),
+        ],
+        expected: [
+            `${FIRST_ID}`, "", "", revert("Marketplace: _amount must be greater than 0"), revert("Marketplace: cannot buy from yourself"),
+            revert("Marketplace: not enough allowance"), "", "true", "",
+            revert("Marketplace: seller does not have enough tokens"), listed(PRICE, ACTORS.seller, 10n), "", listed(PRICE, ACTORS.seller, 8n), "2",
+        ],
+    },
+    {
         name: "listing ids count up, and a delisted id is never reused",
         storage: { Marketplace: MARKET, TextNFT: TEXT },
         steps: [
@@ -271,7 +287,7 @@ export const SCENARIOS: Scenario[] = [
 ];
 
 /** Encodes named state variables into slot overrides, refusing to clear a neighbour in a shared slot by accident. */
-export function slotOverrides({ layout }: Compiled, values: Values): Record<string, string> {
+function slotOverrides({ layout }: Compiled, values: Values): Record<string, string> {
     const words: Record<string, bigint> = {};
     for (const label of Object.keys(values)) {
         const variable = layout.storage.find((v) => v.label === label);

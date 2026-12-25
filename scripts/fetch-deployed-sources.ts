@@ -9,11 +9,11 @@ import { join } from "node:path";
  * its SHA-256, and a file that already matches is not fetched again, so the
  * tests themselves run offline.
  */
-export const SOURCES_DIR = join(__dirname, "..", ".deployed-sources");
+const SOURCES_DIR = join(__dirname, "..", ".deployed-sources");
 const COMMIT = "bb2276ab03c07d78035183611dbe09c2d6dcfce0";
 const BASE = `https://raw.githubusercontent.com/VinuChain/Vinuchain-Lists/${COMMIT}/contracts/vinunft`;
 
-export const SOURCE_FILES: Record<string, string> = {
+const SOURCE_FILES: Record<string, string> = {
     "ImageNFT.sol": "dfe2136d305336411bb574a6ead3fd5c09ef9c9bc30d5e3ff0aa859fa151cb6d",
     "Marketplace.sol": "83336e268b1497534b122773d270ec51acf3d14a7ce2133bd3c65538c7603a06",
     "MetadataUtils.sol": "52ac0bb7e260d796c00c5b977825b3844adda584f877b6090e24e96bc72020f6",
@@ -32,7 +32,7 @@ export function readDeployedSource(name: string): string {
     }
     const data = readFileSync(path);
     if (sha256(data) !== SOURCE_FILES[name]) {
-        throw new Error(`${path} is not the pinned source: delete it and run "yarn fetch:deployed-sources"`);
+        throw new Error(`${path} is not the pinned source: run "yarn fetch:deployed-sources"`);
     }
     return data.toString("utf8");
 }

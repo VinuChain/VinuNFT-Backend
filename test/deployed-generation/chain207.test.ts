@@ -42,6 +42,10 @@ async function send(method: string, params: unknown[]): Promise<any> {
     let block: string;
 
     before(async function () {
+        // All local work comes first, so none of it uses up the state window.
+        for (const scenario of SCENARIOS) {
+            expect(await runOffline(scenario), `offline: ${scenario.name}`).to.deep.equal(scenario.expected);
+        }
         expect(Number(await send("eth_chainId", []))).to.equal(207);
         block = await send("eth_blockNumber", []);
         console.log(`      block ${Number(block)}`);
@@ -60,8 +64,7 @@ async function send(method: string, params: unknown[]): Promise<any> {
 
     for (const scenario of SCENARIOS) {
         it(`${scenario.name}: same as offline`, async function () {
-            const offline = await runOffline(scenario);
-            expect(await runScenario(send, scenario, block)).to.deep.equal(offline);
+            expect(await runScenario(send, scenario, block)).to.deep.equal(scenario.expected);
         });
     }
 });

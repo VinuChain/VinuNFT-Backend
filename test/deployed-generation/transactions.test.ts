@@ -3,8 +3,8 @@ import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-toolbox/network-helpers";
 import { compileDeployed } from "./deployed";
 
-/** What an eth_call cannot show: events, and the timelock against a moving clock. */
-describe("deployed generation: events and the timelock", function () {
+/** What the scenarios cannot show: construction, events, and the timelock against a moving clock. */
+describe("deployed generation: construction, events and the timelock", function () {
     this.timeout(120_000);
 
     const PRICE = 1_000n;
