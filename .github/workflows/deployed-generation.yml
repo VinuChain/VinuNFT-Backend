@@ -1,0 +1,42 @@
+name: Deployed generation
+
+# Read-only eth_call and eth_getCode against chain 207. No key, no transaction.
+on:
+  # GitHub disables a schedule after 60 days without repository activity. If the
+  # weekly runs stop, re-enable this workflow from the Actions tab. A failed
+  # weekly run notifies only the last person to edit the cron line or, after a
+  # re-enable, whoever re-enabled it.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/deployed-generation.yml
+      - deployments/vinuchain-207.json
+      - package.json
+      - scripts/fetch-deployed-sources.ts
+      - test/deployed-generation/**
+      - yarn.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  # Per trigger, so a manual run never cancels a queued weekly one. A new push
+  # replaces the pull request's older run.
+  group: deployed-generation-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  chain-207:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: yarn install --frozen-lockfile
+      - run: yarn test test/deployed-generation/chain207.test.ts
+        env:
+          CHAIN_207: "1"

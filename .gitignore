@@ -17,6 +17,9 @@ node_modules
 # Hardhat Ignition default folder for deployments against a local node
 ignition/deployments/chain-31337
 
+# Verified sources of the deployed contracts (yarn fetch:deployed-sources)
+/.deployed-sources
+
 # Generated planning scratch (see plans/README.md); not part of the build.
 plans/
 
