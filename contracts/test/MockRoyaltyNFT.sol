@@ -36,13 +36,11 @@ contract MockRoyaltyNFT is ERC1155, IERC2981 {
         declaresRoyaltyInterface = declares;
     }
 
-    /// @dev Set the verbatim royaltyInfo return values.
     function setRoyalty(address receiver, uint256 amount) external {
         _royaltyReceiver = receiver;
         _royaltyAmount = amount;
     }
 
-    /// @dev Returns the stored receiver/amount regardless of `salePrice`.
     function royaltyInfo(uint256, uint256)
         external
         view
