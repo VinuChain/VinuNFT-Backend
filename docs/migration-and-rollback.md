@@ -159,6 +159,9 @@ the source-to-bytecode proof for the deployed generation, and
 `yarn verify:deployment` asserts that proof is still present and still names the
 right contract.
 
+ImageNFT's deployed bytecode can be reproduced in full from commit `53e2fbc`: see
+[`docs/explorer-verification.md`](explorer-verification.md).
+
 For a future generation, reproducibility needs the compiler settings JSON to
 match byte for byte, not just the compiler version: adding `evmVersion` to
 `hardhat.config.ts` changed the embedded metadata hash and therefore the full
