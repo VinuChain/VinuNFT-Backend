@@ -55,11 +55,14 @@ for (const nftType of ["text", "image"] as const) {
          * The explicit `totalSupply(uint256)` signature is required because
          * OpenZeppelin 5's ERC1155Supply also declares a zero-argument
          * `totalSupply()`, which makes the bare name ambiguous. The deployed
-         * generation predates that overload, which is why the frontend ABI
-         * carries only the one-argument form; regenerating those ABIs from
-         * these artifacts would reintroduce the ambiguity and break the
-         * frontend's `totalSupply(id)` call. VN-DEPLOY-001 must handle that,
-         * and the frontend suite asserts the ABI has exactly one overload.
+         * generation implements both forms too (on chain 207 at block 15728596,
+         * `totalSupply()` returns 100 on TextNFT and 11 on ImageNFT, and
+         * `totalSupply(1)` returns 10 on ImageNFT), so the trap is the
+         * overload, not a missing function. The frontend ABI carries only the
+         * one-argument form; regenerating those ABIs from these artifacts would
+         * introduce the ambiguity and break the frontend's `totalSupply(id)`
+         * call. VN-DEPLOY-001 must handle that, and the frontend suite asserts
+         * the ABI has exactly one overload.
          */
         async function assertSupplyMatchesBalances(id: bigint, holders: string[]) {
             const balances = await Promise.all(holders.map((h) => nft.balanceOf(h, id)));

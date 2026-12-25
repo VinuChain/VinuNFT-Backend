@@ -38,12 +38,15 @@ Two faults are carried by that generation and cannot be fixed in it:
 `VinuNFT-Frontend/src/abis/*.json`". Doing that today breaks the app.
 
 OpenZeppelin 5's `ERC1155Supply` declares a zero-argument `totalSupply()`
-alongside `totalSupply(uint256)`. The deployed generation predates it. The
-frontend calls `nftContract.totalSupply(id)` at
-`VinuNFT-Frontend/src/pages/nft/index.js`, and ethers v5 resolves that **by
-name**: with both overloads in the ABI the call is ambiguous and throws, so
-every NFT detail page loses its edition size. The guard is
-`VinuNFT-Frontend/test/audit-regressions.test.js:125-143`, which asserts the
+alongside `totalSupply(uint256)`, and the NFTs of both generations implement
+both. On chain 207 at block 15728596, `totalSupply()` (`0x18160ddd`) returns 100
+on TextNFT and 11 on ImageNFT, and `totalSupply(1)` on ImageNFT returns 10. The
+trap is the overload, not a missing function: the frontend ABIs carry only the
+one-argument form, and a full artifact carries both. The frontend calls
+`nftContract.totalSupply(id)` at `VinuNFT-Frontend/src/pages/nft/index.js`, and
+ethers v5 resolves that **by name**: with both overloads in the ABI the call is
+ambiguous and throws, so every NFT detail page loses its edition size. The guard
+is `VinuNFT-Frontend/test/audit-regressions.test.js:125-143`, which asserts the
 frontend ABI declares exactly one `totalSupply`.
 
 **How the next deployment avoids it.** In one change, before any ABI is copied:
@@ -61,8 +64,8 @@ frontend ABI declares exactly one `totalSupply`.
 3. Only then run the sync tool. It refuses to write an ABI that reintroduces an
    overload still called by bare name, so step 3 cannot land without step 1.
 
-Nothing here applies to the current generation: while v1 is live the ABI has one
-`totalSupply` and the assertion stays green as written.
+Nothing here applies to the current generation: while v1 is live the
+frontend ABI has one `totalSupply` and the assertion stays green as written.
 
 ## Migrating to a new generation
 
@@ -85,19 +88,18 @@ Nothing here applies to the current generation: while v1 is live the ABI has one
    exact path against the Hardhat network on every `yarn test`.
 4. **Verify the source.**
    `hardhat verify --network vinuchain <address> <constructor args…>`.
-   `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`;
-   the old `vinuscan.com` default no longer resolves. Note that the `vinuchain`
-   network only exists when both `VINUCHAIN_RPC_URL` and `DEPLOYER_PRIVATE_KEY`
-   are set — without them `networks` is `{}` and there is nothing to verify
-   against.
+   `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`.
+   vinuscan.com is no longer a VinuChain explorer; don't use it.
+   Note that the `vinuchain` network only exists when both `VINUCHAIN_RPC_URL`
+   and `DEPLOYER_PRIVATE_KEY` are set — without them `networks` is `{}` and
+   there is nothing to verify against.
 5. **Record it.** Add a `deployments/vinuchain-207-v2.json` in the same shape:
    addresses, first blocks, creation txs, runtime bytecode hashes, decoded
    constructor arguments, compiler settings. Then
    `yarn verify:deployment --record deployments/vinuchain-207-v2.json` — the
    flag is what points the gate at the new generation; without it the gate
    re-checks v1 and reports OK for a record it never opened. A generation that
-   is not recorded cannot be verified later, and the previous explorer host has
-   already vanished once.
+   is not recorded cannot be verified later.
 6. **Add the new generation to `src/config.js` by hand, then sync.** The sync
    tool rewrites values that already exist; it does not invent a generation. Add
    a `v2:` block beside `v1:` in both `contractAddresses` and `firstBlocks` —
@@ -148,11 +150,14 @@ rather than migrating it.
 ## Bytecode reproduction
 
 The deployed bytecode cannot be reproduced from this repository's current
-source: the source is newer (it has `MAX_AMOUNT`,
-`MAX_PLATFORM_FEE_PERCENTAGE`, a zero-argument `totalSupply()`, and a
-non-payable `buyToken`). The explorer's verification is the source-to-bytecode
-proof for the deployed generation, and `yarn verify:deployment` asserts that
-proof is still present and still names the right contract.
+source: the source is newer. In the Marketplace, among other changes, it makes
+`MAX_AMOUNT` a public constant, adds the `MAX_PLATFORM_FEE_PERCENTAGE` constant
+and the `NFTCommissions` events, and makes `buyToken` non-payable. In TextNFT it
+builds the JSON strings with `StringUtils.escapeJSONString`. ImageNFT's compiled
+bytecode differs only in its metadata trailer. The explorer's verification is
+the source-to-bytecode proof for the deployed generation, and
+`yarn verify:deployment` asserts that proof is still present and still names the
+right contract.
 
 For a future generation, reproducibility needs the compiler settings JSON to
 match byte for byte, not just the compiler version: adding `evmVersion` to

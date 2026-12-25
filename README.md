@@ -72,8 +72,7 @@ config against Blockscout:
 - `VINUCHAIN_EXPLORER_API_KEY`: defaults to `vinuchain`; Blockscout-compatible
   explorers may accept any non-empty string when API keys are not enforced.
 
-Do not export the old `vinuscan.com` values. That host no longer resolves, so
-setting them explicitly overrides working defaults with a dead endpoint.
+vinuscan.com is no longer a VinuChain explorer; don't use it.
 
 Before any live deployment or source verification packet, validate the non-live
 configuration contract with the deployer key unset:
@@ -131,9 +130,8 @@ network. Its coordinates come from the [official docs](https://vinu.gitbook.io/v
 and were confirmed live on 2026-09-02: RPC `https://vinufoundation-rpc.com`,
 chain id 206 (`eth_chainId` -> `0xce`), explorer `https://testnet.vinuexplorer.org`,
 which serves `module=contract&action=getsourcecode` unauthenticated, so
-`hardhat verify --network vinuchainTestnet` needs no API key. This supersedes
-`testnet.vinuscan.com`, which does not resolve — the reason this repository
-previously recorded that no VinuChain testnet existed.
+`hardhat verify --network vinuchainTestnet` needs no API key.
+testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
 
 The RPC hostname has since moved: the registration for `vinufoundation-rpc.com`
 lapsed on 2026-09-13 and the name now serves a registrar parking page, so the
@@ -215,7 +213,20 @@ yarn hardhat verify --network vinuchain <deployed-address> <constructor-args...>
 
 ## Operations
 
-The marketplace owner can pause/unpause trading and manage platform fees. Fee increases must wait through the 7-day timelock; decreases apply immediately. The ceiling differs by generation: the live v1 Marketplace at `0xcA396A95E0EB8B6804e25F9db131780a60564047` is immutable and keeps `MAX_PLATFORM_FEE_PERCENTAGE = 10000` (100%), while the next generation built from this source caps increases at `1000` (10%) — a request above the ceiling of the contract you are operating reverts. Commission account changes reject the zero address and emit events for monitoring.
+The marketplace owner can pause/unpause trading and manage platform fees. Fee increases must wait through the 7-day timelock; decreases apply immediately.
+
+The commission setter and these getters compare as follows:
+
+| | Deployed generation (`0xcA396A95E0EB8B6804e25F9db131780a60564047`) | This source (next generation) |
+|---|---|---|
+| Commission setter | `setCommissionAccount(address)` | `setCommissionAccount(address)` |
+| Event the setter emits | none | `CommissionAccountChanged(address,address)` |
+| Parameter bounds the setter declares | none | `_commissionAccount != address(0)` |
+| `MAX_PLATFORM_FEE_PERCENTAGE()` (`0x8e97154a`) | no getter; the call reverts | public constant, `1000` (basis points, 10%) |
+| `MAX_AMOUNT()` (`0xd40dc870`) | internal storage, no getter; the call reverts | public constant, `type(int256).max` |
+| `platformFeePercentage()` (`0xcdd78cfc`) | `500` (5%) | `500` (5%) at construction |
+
+Sources: the deployed generation's verified [`NFTCommissions.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/NFTCommissions.sol) and [`Marketplace.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/Marketplace.sol), and this repository's [`contracts/`](contracts). The deployed getters were read with `eth_call` on chain 207 at block 15728596.
 
 Keep the owner key in controlled custody. A multisig or timelock owner is preferred for production deployments. If a deployment is already live, contract changes require a migration plan and frontend ABI/address sync.
 
