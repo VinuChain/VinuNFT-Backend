@@ -29,8 +29,8 @@ const textArgs = () =>
         "TEXT_NFT_EXTERNAL_LINK",
     ].map((name, i) => process.env[name] || record.contracts.text.constructorArgs[i]);
 
-// Any non-zero address: an address argument is ABI-fixed-width, so which one it
-// is cannot move the gas, and estimating needs no balance.
+// Any non-zero address: estimating needs no balance, and an address argument has
+// a fixed width, so which one it is moves the gas by about 200 at most.
 const PLACEHOLDER_ADDRESS = "0x000000000000000000000000000000000000dEaD";
 
 // COMMISSION_ACCOUNT ships in .env.example as the zero address, a placeholder
