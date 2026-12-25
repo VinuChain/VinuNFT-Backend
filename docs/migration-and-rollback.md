@@ -38,8 +38,12 @@ Two faults are carried by that generation and cannot be fixed in it:
 `VinuNFT-Frontend/src/abis/*.json`". Doing that today breaks the app.
 
 OpenZeppelin 5's `ERC1155Supply` declares a zero-argument `totalSupply()`
-alongside `totalSupply(uint256)`. The deployed generation predates it. The
-frontend calls `nftContract.totalSupply(id)` at
+alongside `totalSupply(uint256)`, and the NFTs of both generations implement
+both. On chain 207 at block 15728596, `totalSupply()` (`0x18160ddd`) returns 100
+on TextNFT and 11 on ImageNFT, and `totalSupply(1)` on ImageNFT returns 10. The
+trap is the overload, not a missing function: the frontend ABIs carry only the
+one-argument form, and a full artifact carries both. The frontend calls
+`nftContract.totalSupply(id)` at
 `VinuNFT-Frontend/src/pages/nft/index.js`, and ethers v5 resolves that **by
 name**: with both overloads in the ABI the call is ambiguous and throws, so
 every NFT detail page loses its edition size. The guard is
@@ -85,8 +89,8 @@ Nothing here applies to the current generation: while v1 is live the ABI has one
    exact path against the Hardhat network on every `yarn test`.
 4. **Verify the source.**
    `hardhat verify --network vinuchain <address> <constructor args…>`.
-   `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`;
-   the old `vinuscan.com` default no longer resolves. Note that the `vinuchain`
+   `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`.
+   vinuscan.com is no longer a VinuChain explorer; don't use it. Note that the `vinuchain`
    network only exists when both `VINUCHAIN_RPC_URL` and `DEPLOYER_PRIVATE_KEY`
    are set — without them `networks` is `{}` and there is nothing to verify
    against.
@@ -148,9 +152,9 @@ rather than migrating it.
 ## Bytecode reproduction
 
 The deployed bytecode cannot be reproduced from this repository's current
-source: the source is newer (it has `MAX_AMOUNT`,
-`MAX_PLATFORM_FEE_PERCENTAGE`, a zero-argument `totalSupply()`, and a
-non-payable `buyToken`). The explorer's verification is the source-to-bytecode
+source: the source is newer (it makes `MAX_AMOUNT` a public constant, adds the
+`MAX_PLATFORM_FEE_PERCENTAGE` constant and the `NFTCommissions` events, and makes
+`buyToken` non-payable). The explorer's verification is the source-to-bytecode
 proof for the deployed generation, and `yarn verify:deployment` asserts that
 proof is still present and still names the right contract.
 

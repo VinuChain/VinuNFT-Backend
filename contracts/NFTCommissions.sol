@@ -16,8 +16,13 @@ contract NFTCommissions is Ownable {
     // the creator and accepted by the seller when they choose to list, and
     // ERC-2981 already permits up to 100%.
     //
-    // The deployed generation at 0xcA396A95E0EB8B6804e25F9db131780a60564047
-    // is immutable and retains the 10000 ceiling; this applies to the next.
+    // The deployed generation at 0xcA396A95E0EB8B6804e25F9db131780a60564047 has
+    // no MAX_PLATFORM_FEE_PERCENTAGE() getter (0x8e97154a reverts). Its fee
+    // functions are platformFeePercentage(), newPlatformFeePercentage(), lock(),
+    // PLATFORM_FEE_TIMELOCK(), decreasePlatformFeePercentage(uint16),
+    // requestPlatformFeePercentageIncrease(uint16) and
+    // applyPlatformFeePercentageIncrease(). Verified source:
+    // https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/NFTCommissions.sol
     uint16 public constant MAX_PLATFORM_FEE_PERCENTAGE = 1000;
     uint16 public platformFeePercentage = 500; //two decimals, so 500 = 5.00%
     address public commissionAccount;
