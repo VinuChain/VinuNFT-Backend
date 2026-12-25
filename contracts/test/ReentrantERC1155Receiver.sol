@@ -22,8 +22,7 @@ interface IMarketplace {
  * `buyToken` triggers and the transaction reverts.
  *
  * The contract holds payment tokens and pre-approves the marketplace so
- * that the re-entrant call can reach the `nonReentrant` check rather than
- * failing on an earlier allowance / balance guard.
+ * that the outer purchase can pay and reach `onERC1155Received`.
  */
 contract ReentrantERC1155Receiver is IERC1155Receiver, ERC165 {
     IMarketplace public marketplace;

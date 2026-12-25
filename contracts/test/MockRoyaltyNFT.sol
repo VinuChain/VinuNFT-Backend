@@ -50,17 +50,14 @@ contract MockRoyaltyNFT is ERC1155, IERC2981 {
         return (_royaltyReceiver, _royaltyAmount);
     }
 
-    function mint(uint256 amount) external returns (uint256) {
-        require(amount > 0, "MockRoyaltyNFT: amount cannot be zero");
+    function mint(uint256 amount) external {
         lastTokenId++;
         _mint(msg.sender, lastTokenId, amount, "");
-        return lastTokenId;
     }
 
     function supportsInterface(bytes4 interfaceId)
         public
         view
-        virtual
         override(ERC1155, IERC165)
         returns (bool)
     {
