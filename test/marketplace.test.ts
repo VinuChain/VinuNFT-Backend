@@ -490,9 +490,10 @@ describe("Marketplace", function () {
                     await paymentToken.connect(bob).mint(price);
                     await paymentToken.connect(bob).approve(await marketplace.getAddress(), price);
 
-                    await expect(
-                        marketplace.connect(bob).buyToken(await nftContract.getAddress(), tokenId, listingId, 1, price, { value: 1 })
-                    ).to.be.rejected;
+                    // The types allow no value on a non-payable function, so
+                    // it is added to the built transaction.
+                    const buy = await marketplace.buyToken.populateTransaction(await nftContract.getAddress(), tokenId, listingId, 1, price);
+                    await expect(bob.sendTransaction({ ...buy, value: 1 })).to.be.rejected;
 
                     expect(
                         await hre.ethers.provider.getBalance(await marketplace.getAddress())
