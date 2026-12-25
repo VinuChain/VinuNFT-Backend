@@ -1,7 +1,6 @@
 import { expect } from "chai";
-import { network } from "hardhat";
-import { assertRecordedCode, compileDeployed, ContractName, CONTRACTS, RECORD } from "./deployed";
-import { runScenario, SCENARIOS } from "./scenarios";
+import { assertRecordedCode, CONTRACTS, RECORD } from "./deployed";
+import { runOffline, runScenario, SCENARIOS } from "./scenarios";
 
 /**
  * Read-only checks against chain 207, run weekly by
@@ -61,10 +60,7 @@ async function send(method: string, params: unknown[]): Promise<any> {
 
     for (const scenario of SCENARIOS) {
         it(`${scenario.name}: same as offline`, async function () {
-            const contracts = await compileDeployed();
-            const code = Object.fromEntries(CONTRACTS.map((n) => [n, contracts[n].runtime])) as Record<ContractName, string>;
-            const local = (method: string, params: unknown[]) => network.provider.send(method, params as any[]);
-            const offline = await runScenario(local, scenario, "latest", code);
+            const offline = await runOffline(scenario);
             expect(await runScenario(send, scenario, block)).to.deep.equal(offline);
         });
     }

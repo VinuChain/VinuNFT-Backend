@@ -21,18 +21,16 @@ export const RECORD = {
     Marketplace: record.contracts.marketplace,
 };
 
-type StorageLayout = {
-    storage: { label: string; slot: string; offset: number; type: string }[];
-    types: Record<string, { numberOfBytes: string }>;
-};
+type StorageLayout = { storage: { label: string; slot: string; offset: number }[] };
 export type Compiled = { abi: any[]; bytecode: string; runtime: string; layout: StorageLayout };
 
 const crlf = (text: string) => text.replace(/\r?\n/g, "\r\n");
 
 /**
  * The metadata hash covers line endings. The deployed unit has ImageNFT.sol in
- * LF and every other repository file in CRLF (docs/explorer-verification.md);
- * Vinuchain-Lists stores them all in LF.
+ * LF and the other five files in CRLF, as this repository's commit 53e2fbc
+ * stores them (docs/explorer-verification.md explains the ImageNFT case);
+ * Vinuchain-Lists stores all six in LF.
  */
 export function deployedSources(): Record<string, string> {
     const sources: Record<string, string> = {};

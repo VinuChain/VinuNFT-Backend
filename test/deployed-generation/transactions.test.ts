@@ -24,8 +24,24 @@ describe("deployed generation: events and the timelock", function () {
         await token.connect(buyer).mint(1_000_000n);
         await token.connect(buyer).approve(marketAddress, 1_000_000n);
         const list = () => market.connect(seller).listToken(nftAddress, 1n, tokenAddress, PRICE, 10n);
-        return { owner, seller, buyer, creator, market, list, nftAddress, tokenAddress };
+        return { owner, commission, seller, buyer, creator, market, list, nftAddress, tokenAddress };
     }
+
+    /** The names of every event the Marketplace itself emitted. */
+    async function marketEvents(market: any, tx: Promise<any>): Promise<string[]> {
+        const address = await market.getAddress();
+        const { logs } = await (await tx).wait();
+        return logs.filter((log: any) => log.address === address).map((log: any) => market.interface.parseLog(log).name);
+    }
+
+    it("construction sets a 500 (5%) fee, the commission account and the owner, with no increase pending", async function () {
+        const { market, owner, commission } = await loadFixture(deploy);
+        expect(await market.platformFeePercentage()).to.equal(500n);
+        expect(await market.commissionAccount()).to.equal(commission.address);
+        expect(await market.owner()).to.equal(owner.address);
+        expect(await market.lock()).to.equal(0n);
+        expect(await market.newPlatformFeePercentage()).to.equal(0n);
+    });
 
     it("listing and editing both emit TokenListed; delisting emits TokenDelisted", async function () {
         const { market, list, seller, nftAddress, tokenAddress } = await loadFixture(deploy);
@@ -42,12 +58,13 @@ describe("deployed generation: events and the timelock", function () {
         const partial = market.connect(buyer).buyToken(nftAddress, 1n, 0n, 4n, PRICE);
         await expect(partial).to.emit(market, "TokenPurchased")
             .withArgs(nftAddress, 1n, seller.address, buyer.address, 0n, 4n, tokenAddress, PRICE);
-        await expect(partial).to.not.emit(market, "TokenDelisted");
+        expect(await marketEvents(market, partial)).to.deep.equal(["TokenPurchased"]);
 
         const last = market.connect(buyer).buyToken(nftAddress, 1n, 0n, 6n, PRICE);
         await expect(last).to.emit(market, "TokenPurchased")
             .withArgs(nftAddress, 1n, seller.address, buyer.address, 0n, 6n, tokenAddress, PRICE);
         await expect(last).to.emit(market, "TokenDelisted").withArgs(nftAddress, 1n, buyer.address, 0n);
+        expect(await marketEvents(market, last)).to.have.members(["TokenPurchased", "TokenDelisted"]);
     });
 
     it("a fee increase applies from the second its 7-day lock ends, not before", async function () {

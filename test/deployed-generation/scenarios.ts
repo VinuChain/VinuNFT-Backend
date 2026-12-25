@@ -1,4 +1,5 @@
 import { Interface, toBeHex, toUtf8String, zeroPadValue } from "ethers";
+import { network } from "hardhat";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile, compileDeployed, Compiled, CONTRACTS, ContractName, RECORD } from "./deployed";
@@ -41,7 +42,7 @@ type Scenario = {
 const MARKET: Values = {
     _paused: false,
     _owner: ACTORS.owner,
-    platformFeePercentage: 500n,
+    platformFeePercentage: 500n, // also the constructor's value, which transactions.test.ts checks
     commissionAccount: ACTORS.commission,
     lock: 0n,
     newPlatformFeePercentage: 0n,
@@ -50,8 +51,8 @@ const TEXT: Values = { _numTokenIds: FIRST_ID - 1n, _totalSupplyAll: 100n };
 const IMAGE: Values = { lastTokenId: FIRST_ID - 1n, _totalSupplyAll: 11n };
 
 /**
- * What the Marketplace constructor stores besides its argument. Offline runs
- * place runtime code only, so they need it; chain 207 runs on its own values.
+ * Constructor-set values that MARKET does not override. Offline runs place
+ * runtime code only, so they need them; chain 207 runs on its own.
  */
 const CONSTRUCTED: Partial<Record<ContractName, Values>> = {
     Marketplace: { MAX_AMOUNT: 2n ** 255n - 1n, _status: 1n },
@@ -61,10 +62,11 @@ const mintText = (title: string, amount = 10n): Step => [
     "seller", "TextNFT", "mint(string,string,string,uint256,uint96,address,bytes)",
     "ipfs://text", title, "about", amount, 1000n, ACTORS.creator, "0x",
 ];
-const list: Step[] = [
-    ["seller", "TextNFT", "setApprovalForAll(address,bool)", TARGETS.Marketplace, true],
-    ["seller", "Marketplace", "listToken(address,uint256,address,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, TOKEN, PRICE, 10n],
+const approve = (approved: boolean): Step => ["seller", "TextNFT", "setApprovalForAll(address,bool)", TARGETS.Marketplace, approved];
+const listToken = (price = PRICE, amount = 10n): Step => [
+    "seller", "Marketplace", "listToken(address,uint256,address,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, TOKEN, price, amount,
 ];
+const list: Step[] = [approve(true), listToken()];
 const fund: Step[] = [
     ["buyer", "Token", "mint(uint256)", 1_000_000n],
     ["buyer", "Token", "approve(address,uint256)", TARGETS.Marketplace, 1_000_000n],
@@ -72,16 +74,24 @@ const fund: Step[] = [
 const buy = (amount: bigint, price = PRICE): Step => [
     "buyer", "Marketplace", "buyToken(address,uint256,uint256,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, 0n, amount, price,
 ];
-const edit = (price: bigint, amount: bigint, expected: bigint): Step => [
-    "seller", "Marketplace", "editListing(address,uint256,uint256,uint256,int256,int256)", TARGETS.TextNFT, FIRST_ID, 0n, price, amount, expected,
+const edit = (price: bigint, amount: bigint, expected: bigint, actor: ActorName = "seller"): Step => [
+    actor, "Marketplace", "editListing(address,uint256,uint256,uint256,int256,int256)", TARGETS.TextNFT, FIRST_ID, 0n, price, amount, expected,
 ];
 const delist = (actor: ActorName): Step => [actor, "Marketplace", "delistToken(address,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, 0n];
 const listing: Step = ["buyer", "Marketplace", "getListing(address,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, 0n];
+// The frontend's NFT page reads listings(nft, id, i) for every i below listingCount(nft, id).
+const listingCount: Step = ["runner", "Marketplace", "listingCount(address,uint256)", TARGETS.TextNFT, FIRST_ID];
+const listingAt = (i: bigint): Step => ["runner", "Marketplace", "listings(address,uint256,uint256)", TARGETS.TextNFT, FIRST_ID, i];
 const paid = (actor: ActorName): Step => ["runner", "Token", "balanceOf(address)", ACTORS[actor]];
 const held = (actor: ActorName): Step => ["runner", "TextNFT", "balanceOf(address,uint256)", ACTORS[actor], FIRST_ID];
 const listed = (price: bigint, seller: string, amount: bigint) => `${TOKEN},${price},${seller},${amount}`.toLowerCase();
 const NONE = "0x0000000000000000000000000000000000000000";
+const UNLISTED = `${NONE},0,${NONE},0`;
 const revert = (reason = "") => `revert: ${reason}`;
+const NOT_APPROVED = "Marketplace: Marketplace contract is not approved";
+const NOT_ENOUGH = "Marketplace: not enough tokens to list";
+const ZERO_PRICE = "Marketplace: price must be greater than 0";
+const BAD_EDIT_AMOUNT = "Marketplace: amount must be greater than 0 or equal to -1 for no change";
 
 const uri = (title: string) =>
     `{ "name": "${title.replace(/"/g, '\\"')}", "description" : "about", "text_uri" : "ipfs://text"}`;
@@ -109,8 +119,10 @@ export const SCENARIOS: Scenario[] = [
             ["runner", "Marketplace", "platformFeePercentage()"],
             ["owner", "Marketplace", "setCommissionAccount(address)", ACTORS.creator],
             ["runner", "Marketplace", "commissionAccount()"],
+            ["owner", "Marketplace", "setCommissionAccount(address)", NONE],
+            ["runner", "Marketplace", "commissionAccount()"],
         ],
-        expected: [revert(), revert(), `${WEEK}`, "500", "", ACTORS.creator],
+        expected: [revert(), revert(), `${WEEK}`, "500", "", ACTORS.creator, "", NONE],
     },
     {
         name: "fee decrease applies at once; an increase is requested and locked for 7 days",
@@ -175,7 +187,7 @@ export const SCENARIOS: Scenario[] = [
             listed(3_000n, ACTORS.seller, 5n), "7", "3",
             // 9,000 paid: 5% fee, then a 10% royalty on the remainder.
             "450", "855", "7695",
-            revert("Marketplace: can only delist own listings"), "", `${NONE},0,${NONE},0`,
+            revert("Marketplace: can only delist own listings"), "", UNLISTED,
             revert("Marketplace: cannot interact with a non-existent listing"),
         ],
     },
@@ -183,7 +195,50 @@ export const SCENARIOS: Scenario[] = [
         name: "a full fill removes the listing",
         storage: { Marketplace: MARKET, TextNFT: TEXT },
         steps: [mintText("plain"), ...list, ...fund, buy(4n), buy(6n), listing, held("seller"), held("buyer")],
-        expected: [`${FIRST_ID}`, "", "", "", "true", "", "", `${NONE},0,${NONE},0`, "0", "10"],
+        expected: [`${FIRST_ID}`, "", "", "", "true", "", "", UNLISTED, "0", "10"],
+    },
+    {
+        name: "listing ids count up, and a delisted id is never reused",
+        storage: { Marketplace: MARKET, TextNFT: TEXT },
+        steps: [
+            mintText("plain"), approve(true), listingCount, listToken(PRICE, 10n), listToken(2_000n, 4n), listingCount,
+            delist("seller"), listingCount, listToken(3_000n, 1n), listingCount, listingAt(0n), listingAt(1n), listingAt(2n), listingAt(3n),
+        ],
+        expected: [
+            `${FIRST_ID}`, "", "0", "", "", "2",
+            "", "2", "", "3", UNLISTED, listed(2_000n, ACTORS.seller, 4n), listed(3_000n, ACTORS.seller, 1n), UNLISTED,
+        ],
+    },
+    {
+        name: "listing and editing check the caller, approval, balance, amount and price",
+        storage: { Marketplace: MARKET, TextNFT: TEXT },
+        steps: [
+            mintText("plain"), listToken(), approve(true),
+            listToken(PRICE, 11n), listToken(PRICE, 0n), listToken(0n), listToken(),
+            edit(PRICE, 5n, -1n, "buyer"), edit(PRICE, 11n, -1n), edit(PRICE, 0n, -1n), edit(PRICE, -2n, -1n), edit(0n, 5n, -1n), edit(PRICE, 5n, -2n),
+            approve(false), edit(PRICE, 5n, -1n), listing,
+        ],
+        expected: [
+            `${FIRST_ID}`, revert(NOT_APPROVED), "",
+            revert(NOT_ENOUGH), revert("Marketplace: amount must be greater than 0"), revert(ZERO_PRICE), "",
+            revert("Marketplace: can only edit own listings"), revert(NOT_ENOUGH), revert(BAD_EDIT_AMOUNT), revert(BAD_EDIT_AMOUNT), revert(ZERO_PRICE),
+            revert("Marketplace: expected amount must be greater than or equal to 0, or -1 for no check"),
+            "", revert(NOT_APPROVED), listed(PRICE, ACTORS.seller, 10n),
+        ],
+    },
+    {
+        name: "a pause stops listing, editing and buying; sellers can still delist",
+        storage: { Marketplace: MARKET, TextNFT: TEXT },
+        steps: [
+            mintText("plain"), ...list, ...fund, ["owner", "Marketplace", "pause()"],
+            listToken(), edit(PRICE, 5n, -1n), buy(1n), delist("seller"), listing,
+            ["owner", "Marketplace", "unpause()"], listToken(), listingCount,
+        ],
+        expected: [
+            `${FIRST_ID}`, "", "", "", "true", "",
+            revert("EnforcedPause()"), revert("EnforcedPause()"), revert("EnforcedPause()"), "", UNLISTED,
+            "", "", "2",
+        ],
     },
     {
         name: "TextNFT: both totalSupply overloads",
@@ -234,7 +289,7 @@ export function slotOverrides({ layout }: Compiled, values: Values): Record<stri
 let probe: Promise<Record<string, Compiled>> | undefined;
 const compileProbe = () => (probe ??= compile({ "Probe.sol": readFileSync(join(__dirname, "Probe.sol"), "utf8") }));
 
-const ERRORS = new Interface(["error Error(string)", "error OwnableUnauthorizedAccount(address)"]);
+const ERRORS = new Interface(["error Error(string)", "error OwnableUnauthorizedAccount(address)", "error EnforcedPause()"]);
 
 function describeRevert(data: string): string {
     if (data === "0x") return revert();
@@ -273,12 +328,18 @@ export async function runScenario(send: Send, scenario: Scenario, block: string,
     return scenario.steps.map(([, , signature], i) => {
         const [ok, returned] = results[i];
         if (!ok) return describeRevert(returned);
-        const [value] = functions[i].iface.decodeFunctionResult(functions[i].fn, returned);
-        if (value === undefined) return "";
-        if (signature === "lock()") return value === 0n ? "0" : `now + ${value - timestamp}`;
-        const text = String(value);
+        const values = functions[i].iface.decodeFunctionResult(functions[i].fn, returned);
+        if (signature === "lock()") return values[0] === 0n ? "0" : `now + ${values[0] - timestamp}`;
+        const text = values.join(","); // every return value, or "" for none
         const json = "data:application/json;base64,";
         if (text.startsWith(json)) return toUtf8String(Buffer.from(text.slice(json.length), "base64"));
         return text.startsWith("0x") ? text.toLowerCase() : text;
     });
+}
+
+/** Runs one scenario on the Hardhat network, against the compiled verified sources. */
+export async function runOffline(scenario: Scenario): Promise<string[]> {
+    const contracts = await compileDeployed();
+    const code = Object.fromEntries(CONTRACTS.map((name) => [name, contracts[name].runtime])) as Record<ContractName, string>;
+    return runScenario((method, params) => network.provider.send(method, params), scenario, "latest", code);
 }
