@@ -40,3 +40,25 @@ jobs:
       - run: yarn test test/deployed-generation/chain207.test.ts
         env:
           CHAIN_207: "1"
+
+  # GitHub would stop the frontend's schedule in the same way, without an error.
+  frontend-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that VinuNFT-Frontend's scheduled monitor is active
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: VinuChain/VinuNFT-Frontend
+          WORKFLOW: monitor.yml
+        run: |
+          page="https://github.com/$REPO/actions/workflows/$WORKFLOW"
+          if ! state=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW" --jq .state); then
+            echo "::error::Could not read the state of $WORKFLOW in $REPO. If GitHub says Not Found, the workflow was renamed or removed: update this check. Otherwise, run this job again. $page"
+            exit 1
+          fi
+          if [ "$state" != "active" ]; then
+            echo "::error::$WORKFLOW in $REPO is '$state', not 'active'. To turn it back on, open $page and choose 'Enable workflow', or run: gh workflow enable $WORKFLOW -R $REPO"
+            exit 1
+          fi
+          echo "$WORKFLOW in $REPO is active."
