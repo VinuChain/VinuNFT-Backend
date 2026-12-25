@@ -24,6 +24,7 @@ jobs:
       # deployed artifact.
       - run: yarn audit:prod
       - run: yarn compile
+      - run: yarn typecheck
       - run: yarn lint
       - run: yarn test
       # Run coverage and enforce minimums (~2pp below plan-002 baseline):

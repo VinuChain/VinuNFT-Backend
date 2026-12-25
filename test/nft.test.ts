@@ -210,7 +210,7 @@ describe("NFT", function () {
                 it('mints a token', async function () {
                     await mintStandardNft(alice, { amount: 1, feeRecipient: bob.address, fee: 1000 });
 
-                    expect(await nftContract.totalSupply()).to.equal(1);
+                    expect(await nftContract["totalSupply()"]()).to.equal(1);
                     expect(await nftContract.lastTokenId()).to.equal(1);
                     //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 
@@ -261,7 +261,7 @@ describe("NFT", function () {
 
                     await nftContract.connect(alice).burn(alice.address, 1, 1);
 
-                    expect(await nftContract.totalSupply()).to.equal(9);
+                    expect(await nftContract["totalSupply()"]()).to.equal(9);
                     expect(await nftContract.lastTokenId()).to.equal(1);
                     //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 
@@ -291,7 +291,7 @@ describe("NFT", function () {
 
                     await nftContract.connect(alice).burn(alice.address, 1, 10);
 
-                    expect(await nftContract.totalSupply()).to.equal(0);
+                    expect(await nftContract["totalSupply()"]()).to.equal(0);
                     expect(await nftContract.lastTokenId()).to.equal(1);
                     //expect(await textNFT.balanceOf(alice.address)).to.equal(1);
 

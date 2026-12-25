@@ -24,9 +24,7 @@ async function main() {
     const tokenId = requiredBigInt("TOKEN_ID");
     const listingId = requiredBigInt("LISTING_ID");
 
-    const Marketplace = await hre.ethers.getContractFactory("Marketplace");
-
-    const marketplace = Marketplace.attach(marketplaceAddress);
+    const marketplace = await hre.ethers.getContractAt("Marketplace", marketplaceAddress);
 
     console.log(await marketplace.getListing(nftAddress, tokenId, listingId));
 }

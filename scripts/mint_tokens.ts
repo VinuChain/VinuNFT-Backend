@@ -13,9 +13,7 @@ function requiredAddress(name: string): string {
 async function main() {
     const tokenAddress = requiredAddress("MOCK_ERC20_ADDRESS");
     const mintAmount = process.env.MINT_AMOUNT || "1000";
-    const MockERC20 = await hre.ethers.getContractFactory("MockERC20");
-
-    const mockERC20 = MockERC20.attach(tokenAddress);
+    const mockERC20 = await hre.ethers.getContractAt("MockERC20", tokenAddress);
 
     const tx = await mockERC20.mint(parseEther(mintAmount));
     await tx.wait();

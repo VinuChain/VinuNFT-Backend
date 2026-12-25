@@ -9,6 +9,7 @@
     "fetch:deployed-sources": "ts-node scripts/fetch-deployed-sources.ts",
     "pretest": "yarn fetch:deployed-sources",
     "test": "hardhat test",
+    "typecheck": "hardhat compile && tsc --noEmit -p .",
     "audit:prod": "yarn audit --groups dependencies",
     "precoverage": "yarn fetch:deployed-sources",
     "coverage": "hardhat coverage",
