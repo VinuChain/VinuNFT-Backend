@@ -78,7 +78,8 @@ solc --standard-json < imagenft-standard-input.json > imagenft-output.json
 node -e 'const { keccak256 } = require("ethers"); const c = require("./imagenft-output.json").contracts["contracts/ImageNFT.sol"].ImageNFT; console.log(keccak256("0x" + c.evm.deployedBytecode.object))'
 ```
 
-Delete both files afterwards; they are not ignored by git:
+Delete both files when you are done with them, including any resubmission below;
+they are not ignored by git:
 
 ```bash
 rm imagenft-standard-input.json imagenft-output.json
