@@ -1,7 +1,7 @@
 # Explorer verification of the deployed ImageNFT
 
-ImageNFT at `0xDE63a95387b89679869591351f5bFD897Dc87DFB` (chain 207) is a **full
-match** on [VinuExplorer](https://mainnet.vinuexplorer.org/address/0xDE63a95387b89679869591351f5bFD897Dc87DFB?tab=contract)
+ImageNFT at `0xDE63a95387b89679869591351f5bFD897Dc87DFB` (chain 207) has been a
+**full match** on [VinuExplorer](https://mainnet.vinuexplorer.org/address/0xDE63a95387b89679869591351f5bFD897Dc87DFB?tab=contract)
 since 2026-12-25. Before that it was a partial match: the executable code was
 equal and only the metadata hash differed.
 
@@ -78,6 +78,12 @@ solc --standard-json < imagenft-standard-input.json > imagenft-output.json
 node -e 'const { keccak256 } = require("ethers"); const c = require("./imagenft-output.json").contracts["contracts/ImageNFT.sol"].ImageNFT; console.log(keccak256("0x" + c.evm.deployedBytecode.object))'
 ```
 
+Delete both files afterwards; they are not ignored by git:
+
+```bash
+rm imagenft-standard-input.json imagenft-output.json
+```
+
 | Check | Result |
 |---|---|
 | keccak256 of the local runtime, metadata included (6,906 bytes) | `0x3810bf037782bb21e620f96c3e9eddde3391ca11d3709ca7329eb1137a4ad2c0` |
@@ -99,8 +105,8 @@ Each attempt used the settings and OpenZeppelin files above, with
 
 ## Submission and result
 
-The file was submitted once, on 2026-12-25 at 11:13:21 UTC, through
-VinuExplorer's public verification API. It needs no key or account:
+The file was submitted once, on 2026-12-25 between 11:13:21 and 11:13:32 UTC,
+through VinuExplorer's public verification API. It needs no key or account:
 
 ```bash
 curl -X POST 'https://mainnet.vinuexplorer.org/api/v2/smart-contracts/0xDE63a95387b89679869591351f5bFD897Dc87DFB/verification/via/standard-input' \
@@ -114,7 +120,7 @@ curl -X POST 'https://mainnet.vinuexplorer.org/api/v2/smart-contracts/0xDE63a953
 It answered HTTP 200, `Smart-contract verification started`. The explorer's
 `/api/v2/smart-contracts/<address>` then changed as follows:
 
-| Field | Before | After (11:13:32 UTC) |
+| Field | Before (11:13:21 UTC) | After (11:13:32 UTC) |
 |---|---|---|
 | `is_verified` | `true` | `true` |
 | `is_fully_verified` | `false` | `true` |
