@@ -36,13 +36,11 @@ contract MockRoyaltyNFT is ERC1155, IERC2981 {
         declaresRoyaltyInterface = declares;
     }
 
-    /// @dev Set the verbatim royaltyInfo return values.
     function setRoyalty(address receiver, uint256 amount) external {
         _royaltyReceiver = receiver;
         _royaltyAmount = amount;
     }
 
-    /// @dev Returns the stored receiver/amount regardless of `salePrice`.
     function royaltyInfo(uint256, uint256)
         external
         view
@@ -52,17 +50,14 @@ contract MockRoyaltyNFT is ERC1155, IERC2981 {
         return (_royaltyReceiver, _royaltyAmount);
     }
 
-    function mint(uint256 amount) external returns (uint256) {
-        require(amount > 0, "MockRoyaltyNFT: amount cannot be zero");
+    function mint(uint256 amount) external {
         lastTokenId++;
         _mint(msg.sender, lastTokenId, amount, "");
-        return lastTokenId;
     }
 
     function supportsInterface(bytes4 interfaceId)
         public
         view
-        virtual
         override(ERC1155, IERC165)
         returns (bool)
     {

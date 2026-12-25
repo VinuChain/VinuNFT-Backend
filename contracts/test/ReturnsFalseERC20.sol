@@ -16,7 +16,6 @@ contract ReturnsFalseERC20 is ERC20 {
         _mint(msg.sender, amount);
     }
 
-    /// @dev Always returns false to simulate a broken ERC-20.
     function transferFrom(address, address, uint256) public pure override returns (bool) {
         return false;
     }

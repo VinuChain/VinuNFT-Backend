@@ -3,7 +3,6 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import "@openzeppelin/contracts/utils/introspection/ERC165.sol";
 
@@ -14,7 +13,7 @@ interface IMarketplace {
         uint256 _listingId,
         uint256 _amount,
         uint256 _expectedPrice
-    ) external payable;
+    ) external;
 }
 
 /**
@@ -23,19 +22,15 @@ interface IMarketplace {
  * `buyToken` triggers and the transaction reverts.
  *
  * The contract holds payment tokens and pre-approves the marketplace so
- * that the re-entrant call can reach the `nonReentrant` check rather than
- * failing on an earlier allowance / balance guard.
+ * that the outer purchase can pay and reach `onERC1155Received`.
  */
 contract ReentrantERC1155Receiver is IERC1155Receiver, ERC165 {
-    using SafeERC20 for IERC20;
-
     IMarketplace public marketplace;
     IERC1155 public nftAddress;
     uint256 public tokenId;
     uint256 public listingId;
     uint256 public amount;
     uint256 public expectedPrice;
-    IERC20 public paymentToken;
 
     constructor(address marketplace_) {
         marketplace = IMarketplace(marketplace_);
@@ -58,23 +53,8 @@ contract ReentrantERC1155Receiver is IERC1155Receiver, ERC165 {
         listingId = listingId_;
         amount = amount_;
         expectedPrice = expectedPrice_;
-        paymentToken = paymentToken_;
-        // Pre-approve a large allowance so the re-entrant call clears the
-        // allowance check inside buyToken.
         paymentToken_.approve(address(marketplace), type(uint256).max);
     }
-
-    /// @dev Mint payment tokens into this contract so it can pay.
-    function mintPayment(uint256 amount_) external {
-        // Caller must call paymentToken.mint externally if the token
-        // doesn't allow arbitrary minting; this helper is a no-op here.
-        // Tests call paymentToken.connect(receiver).mint(...) directly
-        // since MockERC20.mint mints to msg.sender.
-    }
-
-    // ------------------------------------------------------------------ //
-    //  IERC1155Receiver
-    // ------------------------------------------------------------------ //
 
     function onERC1155Received(
         address,
@@ -83,7 +63,6 @@ contract ReentrantERC1155Receiver is IERC1155Receiver, ERC165 {
         uint256,
         bytes calldata
     ) external override returns (bytes4) {
-        // Re-enter the marketplace — the nonReentrant guard must revert.
         marketplace.buyToken(nftAddress, tokenId, listingId, amount, expectedPrice);
         return this.onERC1155Received.selector;
     }

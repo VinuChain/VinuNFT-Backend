@@ -5,7 +5,7 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 /**
  * @dev A mock ERC-20 that reverts any transfer whose recipient equals
- * a configurable `blockedAddress`.  Used to simulate a token that
+ * the constructor's `blocked_`.  Used to simulate a token that
  * bricks one settlement leg (e.g. the commission account).
  */
 contract RevertingERC20 is ERC20 {
@@ -19,11 +19,6 @@ contract RevertingERC20 is ERC20 {
         _mint(msg.sender, amount);
     }
 
-    function setBlockedAddress(address blocked_) external {
-        blockedAddress = blocked_;
-    }
-
-    /// @dev Reverts when the recipient is the blocked address.
     function _update(address from, address to, uint256 amount) internal override {
         if (to == blockedAddress && from != address(0)) {
             revert("blocked");
