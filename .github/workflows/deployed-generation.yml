@@ -1,0 +1,34 @@
+name: Deployed generation
+
+# Read-only eth_call and eth_getCode against chain 207. No key, no transaction.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/deployed-generation.yml
+      - deployments/vinuchain-207.json
+      - scripts/fetch-deployed-sources.ts
+      - test/deployed-generation/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployed-generation
+  cancel-in-progress: false
+
+jobs:
+  chain-207:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: yarn install --frozen-lockfile
+      - run: yarn test test/deployed-generation/chain207.test.ts
+        env:
+          CHAIN_207: "1"

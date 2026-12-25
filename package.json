@@ -6,8 +6,11 @@
   "license": "MIT",
   "scripts": {
     "compile": "hardhat compile",
+    "fetch:deployed-sources": "ts-node scripts/fetch-deployed-sources.ts",
+    "pretest": "ts-node scripts/fetch-deployed-sources.ts",
     "test": "hardhat test",
     "audit:prod": "yarn audit --groups dependencies",
+    "precoverage": "ts-node scripts/fetch-deployed-sources.ts",
     "coverage": "hardhat coverage",
     "lint": "solhint 'contracts/**/*.sol'",
     "size": "hardhat size-contracts",
