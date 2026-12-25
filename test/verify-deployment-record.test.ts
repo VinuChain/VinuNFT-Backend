@@ -37,6 +37,7 @@ describe("verify-deployment-record gate", function () {
         readbacks: Record<string, string>;
         receipts: Record<string, { contractAddress: string; blockNumber: number }>;
         optimizationRuns: number;
+        explorerDown: boolean;
     };
     let live: Live;
     let server: Server;
@@ -67,6 +68,7 @@ describe("verify-deployment-record gate", function () {
             [TX_MARKET]: { contractAddress: MARKET.toLowerCase(), blockNumber: 2232125 },
         },
         optimizationRuns: 200,
+        explorerDown: false,
     });
 
     const recordFor = (explorerBase: string) => ({
@@ -158,6 +160,11 @@ describe("verify-deployment-record gate", function () {
                     res.setHeader("content-type", "application/json");
                     res.end(JSON.stringify(Array.isArray(parsed) ? parsed.map(one) : one(parsed)));
                 });
+                return;
+            }
+            if (live.explorerDown) {
+                res.statusCode = 503;
+                res.end();
                 return;
             }
             const address = new URL(req.url ?? "", "http://x").searchParams.get("address") ?? "";
@@ -268,6 +275,15 @@ describe("verify-deployment-record gate", function () {
         const { status, out } = await run();
         expect(status, out).to.equal(1);
         expect(out).to.contain("OptimizationRuns is 999");
+    });
+
+    it("passes on chain evidence alone when the explorer is down, and says so", async function () {
+        live.explorerDown = true;
+        const { status, out } = await run();
+        expect(status, out).to.equal(0);
+        expect(out).to.contain("source verification NOT checked");
+        expect(out).to.contain("the explorer checks are incomplete");
+        expect(out).to.not.contain(`matches chain 207 and http://127.0.0.1:${port}`);
     });
 
     it("accepts an address readback that differs only in checksum case", async function () {

@@ -3,8 +3,6 @@
  * Deployment record gate: does deployments/vinuchain-207.json still describe
  * what is actually deployed?
  *
- * vinuscan.com is no longer a VinuChain explorer; don't use it.
- *
  * The record is the only place the deployed generation's constructor arguments
  * exist inside this repository — they were read out of a third-party explorer.
  * A transcription nobody re-checks is a guess, so this checks it:
@@ -61,6 +59,7 @@ const shownRecordPath = relative(root, recordPath).startsWith("..")
 
 const failures = [];
 const notes = [];
+const explorerSkipped = new Set();
 const fail = (m) => failures.push(m);
 const coder = AbiCoder.defaultAbiCoder();
 
@@ -70,13 +69,11 @@ if (Number(net.chainId) !== record.chainId) {
     fail(`chain id: record says ${record.chainId}, ${record.rpc} reports ${net.chainId}`);
 }
 
-// Read-back selectors per contract. Keyed by the recorded constructor argument
-// index they must equal, so adding an argument to the record without an anchor
-// is visible rather than silently unverified.
+// Getter -> index of the recorded constructor argument it must equal. An
+// argument with no getter here is compared only with the explorer's copy.
 const READBACK = {
     text: { name: 0, symbol: 1, description: 2, imageURI: 3, externalLink: 4 },
     marketplace: { commissionAccount: 0 },
-    image: {},
 };
 
 const explorerJson = async (address) => {
@@ -150,10 +147,11 @@ for (const [key, c] of Object.entries(record.contracts)) {
         source = await explorerJson(c.address);
     } catch (e) {
         notes.push(`${key}: could not check explorer verification (${e.message})`);
+        explorerSkipped.add(key);
         continue;
     }
 
-    if (!source.SourceCode || source.SourceCode.length === 0) {
+    if (!source.SourceCode) {
         fail(`${key}: ${c.address} is no longer source-verified on ${record.explorer}`);
         continue;
     }
@@ -187,7 +185,8 @@ console.log(`chain ${record.chainId} via ${record.rpc}, explorer ${record.explor
 for (const [key, c] of Object.entries(record.contracts)) {
     console.log(
         `checked ${key} (${c.contractName}) at ${c.address}: bytecode hash, ` +
-            `${c.constructorTypes.length} constructor argument(s), source verification`
+            `${c.constructorTypes.length} constructor argument(s), ` +
+            (explorerSkipped.has(key) ? "source verification NOT checked" : "source verification")
     );
 }
 for (const n of notes) console.log(`note: ${n}`);
@@ -197,7 +196,8 @@ if (failures.length) {
     process.exit(1);
 }
 console.log(
-    `\nOK: ${shownRecordPath} matches chain ${record.chainId} and ${record.explorer}.\n` +
+    `\nOK: ${shownRecordPath} matches chain ${record.chainId}` +
+        (explorerSkipped.size ? "; the explorer checks are incomplete, see the notes.\n" : ` and ${record.explorer}.\n`) +
         "NOT checked here: that this repository's source compiles to the deployed bytecode — it does not, " +
         "and is not meant to. The deployed generation is older; the explorer's verification is the " +
         "source-to-bytecode proof for it."

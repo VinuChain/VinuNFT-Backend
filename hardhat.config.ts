@@ -17,11 +17,8 @@ const vinuChainId = Number(process.env.VINUCHAIN_CHAIN_ID || "207");
 
 // VinuChain testnet, chain 206. Coordinates from the official docs
 // (https://vinu.gitbook.io/vinuchain/technical-docs/vinuchain-testnet/connect-to-testnet)
-// and confirmed live on 2026-09-02: eth_chainId returns 0xce and the explorer
-// serves module=contract&action=getsourcecode unauthenticated.
-// testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
-// The RPC hostname has since moved: the documented one lapsed on 2026-09-13,
-// so `url` is testnet-rpc.vinuchain.org, which fronts the same chain 206 node.
+// and confirmed live: eth_chainId returns 0xce and the explorer serves
+// module=contract&action=getsourcecode unauthenticated.
 const TESTNET = {
     chainId: 206,
     url: "https://testnet-rpc.vinuchain.org",
@@ -47,9 +44,8 @@ const accounts = deployerPrivateKey ? [deployerPrivateKey] : [];
 // Blockscout and serves module=contract&action=getsourcecode unauthenticated
 // for all three deployed contracts (scripts/verify-deployment-record.mjs runs
 // exactly that call).
-// vinuscan.com is no longer a VinuChain explorer; don't use it.
-// testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
-// The testnet's coordinates are in TESTNET above.
+// vinuscan.com and testnet.vinuscan.com are no longer VinuChain explorers;
+// don't use them.
 const vinuChainExplorerApiUrl = process.env.VINUCHAIN_EXPLORER_API_URL || "https://mainnet.vinuexplorer.org/api";
 const vinuChainExplorerUrl = process.env.VINUCHAIN_EXPLORER_URL || "https://mainnet.vinuexplorer.org";
 const vinuChainExplorerApiKey = process.env.VINUCHAIN_EXPLORER_API_KEY || "vinuchain";
@@ -89,7 +85,6 @@ const config: HardhatUserConfig = {
     },
   },
   // Explorer source verification config for `hardhat verify`.
-  // Driven entirely by env vars — no secrets are hardcoded here.
   etherscan: {
     apiKey: {
       vinuchain: vinuChainExplorerApiKey,

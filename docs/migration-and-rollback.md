@@ -34,8 +34,8 @@ Two faults are carried by that generation and cannot be fixed in it:
 
 ## The one trap that will break the frontend
 
-`AGENTS.md`'s sync checklist used to say "copy the updated ABI JSON files into
-`VinuNFT-Frontend/src/abis/*.json`". Doing that today breaks the app.
+Copying the updated ABI JSON files into `VinuNFT-Frontend/src/abis/*.json` by
+hand breaks the app.
 
 OpenZeppelin 5's `ERC1155Supply` declares a zero-argument `totalSupply()`
 alongside `totalSupply(uint256)`, and the NFTs of both generations implement
@@ -88,11 +88,10 @@ frontend ABI has one `totalSupply` and the assertion stays green as written.
    exact path against the Hardhat network on every `yarn test`.
 4. **Verify the source.**
    `hardhat verify --network vinuchain <address> <constructor args…>`.
-   `hardhat.config.ts` now defaults to `https://mainnet.vinuexplorer.org/api`.
-   vinuscan.com is no longer a VinuChain explorer; don't use it.
+   `hardhat.config.ts` defaults to `https://mainnet.vinuexplorer.org/api`.
    Note that the `vinuchain` network only exists when both `VINUCHAIN_RPC_URL`
-   and `DEPLOYER_PRIVATE_KEY` are set — without them `networks` is `{}` and
-   there is nothing to verify against.
+   and `DEPLOYER_PRIVATE_KEY` are set; without them Hardhat rejects
+   `--network vinuchain`.
 5. **Record it.** Add a `deployments/vinuchain-207-v2.json` in the same shape:
    addresses, first blocks, creation txs, runtime bytecode hashes, decoded
    constructor arguments, compiler settings. Then
@@ -129,8 +128,9 @@ There is no contract to roll back. Roll back the frontend:
 
 1. Revert `src/config.js` to the v1 addresses and first blocks in the table
    above, revert `src/abis/*.json`, and revert `scripts/deployed-invariants.json`
-   to its v1 pins — the same three files the sync tool writes, so a single
-   `git revert` of the sync commit does all of it.
+   to its v1 pins. The sync tool writes the first two and step 7 repins the
+   third by hand, so a single `git revert` does all of it only if the pins were
+   committed with the sync.
 2. Redeploy the paired frontend commit. The address registry and the ABIs must
    move together; a build carrying v2 ABIs against v1 addresses fails
    `yarn verify:deployed` and, if shipped anyway, calls selectors that are not
