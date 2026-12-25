@@ -72,7 +72,8 @@ config against Blockscout:
 - `VINUCHAIN_EXPLORER_API_KEY`: defaults to `vinuchain`; Blockscout-compatible
   explorers may accept any non-empty string when API keys are not enforced.
 
-vinuscan.com is no longer a VinuChain explorer; don't use it.
+vinuscan.com and testnet.vinuscan.com are no longer VinuChain explorers; don't
+use them.
 
 Before any live deployment or source verification packet, validate the non-live
 configuration contract with the deployer key unset:
@@ -126,19 +127,14 @@ The helper scripts reject missing, placeholder, and zero addresses for address i
 ### Testnet rehearsal (chain 206)
 
 VinuChain testnet is reachable and wired as the `vinuchainTestnet` Hardhat
-network. Its coordinates come from the [official docs](https://vinu.gitbook.io/vinuchain/technical-docs/vinuchain-testnet/connect-to-testnet)
-and were confirmed live on 2026-09-02: RPC `https://vinufoundation-rpc.com`,
-chain id 206 (`eth_chainId` -> `0xce`), explorer `https://testnet.vinuexplorer.org`,
-which serves `module=contract&action=getsourcecode` unauthenticated, so
+network. Its coordinates come from the [official docs](https://vinu.gitbook.io/vinuchain/technical-docs/vinuchain-testnet/connect-to-testnet):
+RPC `https://testnet-rpc.vinuchain.org`, chain id 206 (`eth_chainId` -> `0xce`),
+explorer `https://testnet.vinuexplorer.org`, which serves
+`module=contract&action=getsourcecode` unauthenticated, so
 `hardhat verify --network vinuchainTestnet` needs no API key.
-testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
 
-The RPC hostname has since moved: the registration for `vinufoundation-rpc.com`
-lapsed on 2026-09-13 and the name now serves a registrar parking page, so the
-network now points at `https://testnet-rpc.vinuchain.org`, which fronts the same
-chain 206 node. `VINUCHAIN_TESTNET_RPC_URL` overrides that default, so a `.env`
-copied from the old `.env.example` still names the parked domain: update it to
-the new URL or remove the line.
+If your `.env` still sets `VINUCHAIN_TESTNET_RPC_URL` to `vinufoundation-rpc.com`,
+update or remove the line: that domain has lapsed and is parked.
 
 The network entry deliberately does **not** require `DEPLOYER_PRIVATE_KEY`.
 Estimation, chain-id checks and explorer verification are reads; gating the
@@ -150,22 +146,11 @@ yarn estimate:deployment      # hardhat run scripts/estimate_deployment.ts --net
 
 It drives the same contract factories and the same constructor-argument
 environment variables the deploy scripts use, and asks the live node to
-estimate. Measured 2026-09-02 against both chain 206 and chain 207, which
-returned the same figures — deployment gas is intrinsic plus code deposit, so it
-is not chain-specific. The script targets the testnet because that is the
-network entry that works without a key; `--network vinuchain` needs one:
-
-| contract | gas |
-| --- | --- |
-| ImageNFT | 1,553,932 |
-| TextNFT | 2,472,229 |
-| Marketplace | 2,097,439 |
-| **total** | **6,123,600** |
-
-At the then-current 41.00076 gwei that is **0.2511 VC**; at the then-current
-`maxFeePerGas` of 81.00076 gwei, **0.4960 VC**. Gas price moves, so re-run the
-script rather than trusting these; fund the deployer for at least the
-`maxFeePerGas` figure with headroom.
+estimate. Deployment gas is intrinsic plus code deposit, so it is about the same
+on both chains. The script targets the testnet because that is the network entry
+that works without a key; `--network vinuchain` needs one. Gas price moves, so
+run it when you need the figure, and fund the deployer for at least the
+`maxFeePerGas` total it prints, with headroom.
 
 The deployer address is derived from the key, never stored here. With
 `DEPLOYER_PRIVATE_KEY` set, the script prints the address and its balance and
@@ -179,18 +164,9 @@ external to this repository:
    (`new ethers.Wallet(key).address`, printed by `yarn estimate:deployment`);
    no address is recorded here because no key exists to derive one from.
 
-   **How to fund it is not settled, and this is the honest state of it.** No
-   faucet host resolves: `faucet.vinuchain.org`, `vinuchain.org/faucet`,
-   `faucet.vinufoundation-rpc.com` and `testnet.vinuexplorer.org/faucet` all
-   fail or 404 (checked 2026-09-02). VinuChain's own testnet documentation
-   pages carry network settings and **no faucet section at all** — neither the
-   testnet index nor `connect-to-testnet` mentions one, and vinuchain.org links
-   no faucet. Third-party write-ups from 2023 say testnet VC is handed out in
-   VinuChain's Discord via a `/faucet` command; the invite
-   <https://discord.gg/vinu> does resolve, to the official "Vita Inu (VINU)"
-   guild. **That command was not verified from here** — confirming it needs a
-   Discord account and a human. Treat the Discord route as the lead to try,
-   not as documented fact, and ask the VinuChain team directly if it fails.
+   No public testnet faucet is known: ask the VinuChain team for testnet VC. An
+   unverified lead from 2023 is a `/faucet` command in VinuChain's Discord,
+   <https://discord.gg/vinu>.
 2. **The custody decision.** `deploy_marketplace.ts` refuses a
    `COMMISSION_ACCOUNT` equal to the deployer, which the live v1 Marketplace
    violates. A second address, and access to it, has to be decided before any
@@ -244,4 +220,4 @@ See `docs/migration-and-rollback.md` for the full procedure and the rollback pat
 
 ## Maintenance notes
 
-The NFT contracts import OpenZeppelin Contracts 5 `ERC2981`; the old vendored ERC-2981 implementation was removed to avoid drift. Text NFT metadata is escaped as JSON for quotes, backslashes, control characters, and UTF-8 bytes before Base64 encoding.
+The NFT contracts import OpenZeppelin Contracts 5 `ERC2981`. Text NFT metadata is escaped as JSON for quotes, backslashes and control characters before Base64 encoding; other bytes, including UTF-8, pass through unchanged.

@@ -14,10 +14,8 @@ export async function main() {
 }
 
 if (require.main === module) {
-    main()
-      .then(() => process.exit(0))
-      .catch((error) => {
+    main().catch((error) => {
         console.error(error);
-        process.exit(1);
-      });
+        process.exitCode = 1;
+    });
 }

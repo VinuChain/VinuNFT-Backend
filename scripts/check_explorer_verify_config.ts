@@ -1,18 +1,7 @@
 import hre from "hardhat";
 
-type CustomChain = {
-  network: string;
-  chainId: number;
-  urls: {
-    apiURL: string;
-    browserURL: string;
-  };
-};
-
 const networkName = "vinuchain";
 const expectedChainId = Number(process.env.VINUCHAIN_CHAIN_ID || "207");
-// vinuscan.com is no longer a VinuChain explorer; don't use it.
-// testnet.vinuscan.com is no longer a VinuChain explorer; don't use it.
 // The live Blockscout for chain 207 is mainnet.vinuexplorer.org, which serves
 // module=contract&action=getsourcecode unauthenticated for all three deployed
 // contracts. These defaults must stay in step with hardhat.config.ts, which is
@@ -23,23 +12,12 @@ const expectedBrowserUrl =
   process.env.VINUCHAIN_EXPLORER_URL || "https://mainnet.vinuexplorer.org";
 const expectedApiKey = process.env.VINUCHAIN_EXPLORER_API_KEY || "vinuchain";
 
-const hardhatConfig = hre.config as typeof hre.config & {
-  etherscan?: {
-    apiKey?: string | Record<string, string>;
-    customChains?: CustomChain[];
-  };
-};
-
-const etherscan = hardhatConfig.etherscan as {
-  apiKey?: string | Record<string, string>;
-  customChains?: CustomChain[];
-} | undefined;
-
+const { etherscan } = hre.config;
 const apiKey =
-  typeof etherscan?.apiKey === "string"
+  typeof etherscan.apiKey === "string"
     ? etherscan.apiKey
-    : etherscan?.apiKey?.[networkName];
-const customChain = etherscan?.customChains?.find(chain => chain.network === networkName);
+    : etherscan.apiKey[networkName];
+const customChain = etherscan.customChains.find(chain => chain.network === networkName);
 const liveNetwork = hre.config.networks[networkName];
 
 const failures: string[] = [];
@@ -52,16 +30,8 @@ if (process.env.DEPLOYER_PRIVATE_KEY) {
   failures.push("DEPLOYER_PRIVATE_KEY must be unset for this non-live readiness check.");
 }
 
-if (process.env.HARDHAT_NETWORK === networkName) {
-  failures.push("HARDHAT_NETWORK=vinuchain would select a live network; use the default hardhat network.");
-}
-
 if (liveNetwork) {
   failures.push("Hardhat live vinuchain network is configured; unset VINUCHAIN_RPC_URL and DEPLOYER_PRIVATE_KEY.");
-}
-
-if (!etherscan) {
-  failures.push("Missing etherscan verification config.");
 }
 
 if (apiKey !== expectedApiKey) {
@@ -98,6 +68,5 @@ if (failures.length > 0) {
     apiURL: expectedApiUrl,
     browserURL: expectedBrowserUrl,
     apiKeyConfigured: Boolean(apiKey),
-    liveNetworkConfigured: false,
   }, null, 2));
 }

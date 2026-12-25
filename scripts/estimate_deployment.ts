@@ -1,5 +1,7 @@
 import hre from "hardhat";
 
+import record from "../deployments/vinuchain-207.json";
+
 /**
  * What a deployment of this generation would cost, against a real chain,
  * without spending anything.
@@ -16,33 +18,32 @@ import hre from "hardhat";
  * VinuChain networks, so no funding is required to obtain the figures below.
  */
 
-// Placeholders so the estimate runs before anyone has decided the real values.
-// Both are ABI-fixed-width (an address is 32 bytes encoded, a string's cost
-// depends on its length), so substituting the marketplace's commission account
-// cannot move its gas figure; the TextNFT strings can, which is why the
-// defaults are the values the live TextNFT was actually built with.
-const DEFAULTS: Record<string, string> = {
-    TEXT_NFT_NAME: "TextNFT",
-    TEXT_NFT_SYMBOL: "VTXT",
-    TEXT_NFT_DESCRIPTION: "Vinu Text NFT",
-    TEXT_NFT_IMAGE_URI: "ipfs://QmSteWThyBS3qoknoYeSxAaTFm8TU7q4h8QNFAqHreA3Ce",
-    TEXT_NFT_EXTERNAL_LINK: "https://vinunft.org",
-    COMMISSION_ACCOUNT: "0x000000000000000000000000000000000000dEaD",
-};
+// A string's length changes its deployment gas, so an unset TextNFT variable
+// falls back to the value the live TextNFT was built with.
+const textArgs = () =>
+    [
+        "TEXT_NFT_NAME",
+        "TEXT_NFT_SYMBOL",
+        "TEXT_NFT_DESCRIPTION",
+        "TEXT_NFT_IMAGE_URI",
+        "TEXT_NFT_EXTERNAL_LINK",
+    ].map((name, i) => process.env[name] || record.contracts.text.constructorArgs[i]);
 
-const arg = (name: string) => process.env[name] || DEFAULTS[name];
+// Any non-zero address: estimating needs no balance, and an address argument has
+// a fixed width, so which one it is moves the gas by about 200 at most.
+const PLACEHOLDER_ADDRESS = "0x000000000000000000000000000000000000dEaD";
 
 // COMMISSION_ACCOUNT ships in .env.example as the zero address, a placeholder
-// for a decision nobody has made yet. It is truthy, so `arg` would hand it to
-// the Marketplace constructor, which rejects zero — and estimateGas reverts,
-// taking the whole read-only estimate down. Substituting the default is right
-// HERE and wrong in scripts/deploy_marketplace.ts, which must keep refusing a
-// zero commission account rather than quietly deploying with a different one.
+// for a decision nobody has made yet. The Marketplace constructor rejects zero,
+// so passing it on would revert estimateGas and take the whole read-only
+// estimate down. Substituting a placeholder is right HERE and wrong in
+// scripts/deploy_marketplace.ts, which must keep refusing a zero commission
+// account rather than quietly deploying with a different one.
 const commissionAccount = () => {
     const configured = process.env.COMMISSION_ACCOUNT;
     return configured && !/^0x0+$/i.test(configured)
         ? configured
-        : DEFAULTS.COMMISSION_ACCOUNT;
+        : PLACEHOLDER_ADDRESS;
 };
 
 export async function main() {
@@ -68,31 +69,22 @@ export async function main() {
         console.log(`balance        ${ethers.formatEther(await ethers.provider.getBalance(deployer))} VC`);
     }
 
-    const factories: [string, unknown[]][] = [
+    const factories: [string, string[]][] = [
         ["ImageNFT", []],
-        [
-            "TextNFT",
-            [
-                arg("TEXT_NFT_NAME"),
-                arg("TEXT_NFT_SYMBOL"),
-                arg("TEXT_NFT_DESCRIPTION"),
-                arg("TEXT_NFT_IMAGE_URI"),
-                arg("TEXT_NFT_EXTERNAL_LINK"),
-            ],
-        ],
+        ["TextNFT", textArgs()],
         ["Marketplace", [commissionAccount()]],
     ];
 
     let total = 0n;
     for (const [name, args] of factories) {
         const factory = await ethers.getContractFactory(name);
-        const tx = await factory.getDeployTransaction(...(args as never[]));
+        const tx = await factory.getDeployTransaction(...args);
         // Marketplace's Ownable(msg.sender) reverts for the zero address, so
         // `from` is always supplied — the deployer if one is configured, an
         // arbitrary zero-balance address otherwise.
         const gas = await ethers.provider.estimateGas({
             ...tx,
-            from: deployer ?? "0x000000000000000000000000000000000000dEaD",
+            from: deployer ?? PLACEHOLDER_ADDRESS,
         });
         total += gas;
         console.log(`${name.padEnd(14)} gas ${gas}  ~${ethers.formatEther(gas * gasPrice)} VC`);
@@ -107,10 +99,8 @@ export async function main() {
 }
 
 if (require.main === module) {
-    main()
-        .then(() => process.exit(0))
-        .catch((error) => {
-            console.error(error);
-            process.exit(1);
-        });
+    main().catch((error) => {
+        console.error(error);
+        process.exitCode = 1;
+    });
 }

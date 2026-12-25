@@ -16,41 +16,30 @@ jobs:
         with:
           node-version: 22
       - run: yarn install --frozen-lockfile
-      # The production tree is one package, @openzeppelin/contracts, and it has
-      # no advisories. The baseline is therefore zero and needs no ratchet file:
-      # any non-zero result is a real production-tree regression, not drift.
-      # The dev tree is deliberately out of scope — hardhat, solhint,
-      # solidity-coverage, gas-reporter and verify never reach a compiled or
-      # deployed artifact.
+      # Production tree only, zero baseline: README "Dependency posture".
       - run: yarn audit:prod
       - run: yarn compile
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn test
-      # Run coverage and enforce minimums (~2pp below plan-002 baseline):
-      #   statements >= 87, branches >= 78, functions >= 85, lines >= 90
-      # Ratchet these thresholds upward as test coverage improves.
+      # `shell: bash` turns on pipefail, so a failing coverage run fails this step
+      # instead of being hidden by tee.
       - name: Coverage
+        shell: bash
         run: yarn coverage 2>&1 | tee /tmp/coverage-output.txt
+      # Ratchet these minimums upward as test coverage improves.
       - name: Enforce coverage thresholds
         run: |
-          # Extract the "All files" summary row and check each metric.
-          # Expected format: All files | 89.47 | 79.75 | 87.27 | 92.20 |
-          SUMMARY=$(grep -E "^All files" /tmp/coverage-output.txt | head -1)
-          echo "Coverage summary: $SUMMARY"
-          STMTS=$(echo "$SUMMARY"  | awk -F'|' '{gsub(/ /,"",$2); print $2}')
-          BRANCH=$(echo "$SUMMARY" | awk -F'|' '{gsub(/ /,"",$3); print $3}')
-          FUNCS=$(echo "$SUMMARY"  | awk -F'|' '{gsub(/ /,"",$4); print $4}')
-          LINES=$(echo "$SUMMARY"  | awk -F'|' '{gsub(/ /,"",$5); print $5}')
-          echo "  Statements : $STMTS  (min 87)"
-          echo "  Branches   : $BRANCH (min 78)"
-          echo "  Functions  : $FUNCS  (min 85)"
-          echo "  Lines      : $LINES  (min 90)"
-          awk -v s="$STMTS"  'BEGIN{if(s+0 < 87){print "FAIL: statements " s " < 87"; exit 1}}'
-          awk -v b="$BRANCH" 'BEGIN{if(b+0 < 78){print "FAIL: branches "   b " < 78"; exit 1}}'
-          awk -v f="$FUNCS"  'BEGIN{if(f+0 < 85){print "FAIL: functions "  f " < 85"; exit 1}}'
-          awk -v l="$LINES"  'BEGIN{if(l+0 < 90){print "FAIL: lines "      l " < 90"; exit 1}}'
-          echo "All coverage thresholds passed."
+          # All files | statements | branches | functions | lines | uncovered lines
+          grep -m1 "^All files" /tmp/coverage-output.txt | awk -F'|' '
+            function check(name, value, min) {
+              printf "%-10s %6.2f (min %d)\n", name, value, min
+              if (value + 0 < min) failed = 1
+            }
+            { check("Statements", $2, 87); check("Branches", $3, 78)
+              check("Functions", $4, 85); check("Lines", $5, 90) }
+            END { if (NR == 0) print "no coverage summary found"
+                  exit (failed || NR == 0) }'
 
   slither:
     runs-on: ubuntu-latest
@@ -63,17 +52,14 @@ jobs:
       - run: yarn compile
       # Blocking gate: fail the build on Medium+ findings. The committed
       # slither.config.json scopes out test helpers and excludes dependencies;
-      # the four production false-positives are inline // slither-disable-next-line
-      # annotated with rationale. Keep the baseline clean — triage new Medium+
+      # production false positives are annotated inline (// slither-disable-next-line)
+      # with a rationale. Keep the baseline clean — triage new Medium+
       # findings (fix or annotate with justification), do not relax the threshold.
       - uses: crytic/slither-action@v0.4.1
         with:
           # Reuse the node-22 `yarn compile` artifacts above instead of recompiling
-          # inside the action's Python<3.10 container. (The prior
-          # `hardhat-artifacts-path` input is not defined by this action and was
-          # silently ignored.)
+          # inside the action's Python<3.10 container.
           ignore-compile: true
           slither-config: slither.config.json
           fail-on: medium
           slither-version: 0.11.4
-          slither-args: "--exclude-dependencies"

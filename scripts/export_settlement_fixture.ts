@@ -13,16 +13,16 @@ import { writeFileSync } from "fs";
 
 async function main() {
     const [deployer, seller, buyer, creator] = await hre.ethers.getSigners();
-    const cases: any[] = [];
+    const NFT = await hre.ethers.getContractFactory("TextNFT");
+    const Marketplace = await hre.ethers.getContractFactory("Marketplace");
+    const ERC20 = await hre.ethers.getContractFactory("MockERC20");
+    const cases = [];
 
     for (const priceRaw of [1n, 3n, 7n, 19n, 100n, 333n, 1001n, 999999n]) {
         for (const feeBps of [0, 250, 500, 1000]) {
             for (const royaltyBps of [0, 250, 1000, 10000]) {
-                const NFT = await hre.ethers.getContractFactory("TextNFT");
                 const nft = await NFT.deploy("T", "T", "d", "i", "e");
-                const Marketplace = await hre.ethers.getContractFactory("Marketplace");
                 const marketplace = await Marketplace.deploy(deployer.address);
-                const ERC20 = await hre.ethers.getContractFactory("MockERC20");
                 const token = await ERC20.deploy();
 
                 if (feeBps < 500) {

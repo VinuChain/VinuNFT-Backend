@@ -1,5 +1,5 @@
 {
-  "_note": "The deployed generation on VinuChain mainnet, recorded from the chain and the explorer rather than from this repository's source — the source is strictly NEWER than what is live. This file is a record, not configuration: nothing imports it at runtime. It is verified by 'yarn verify:deployment' (scripts/verify-deployment-record.mjs) and consumed by test/deployment.rehearsal.test.ts, which rehearses the real deploy scripts with these arguments.",
+  "_note": "The deployed generation on VinuChain mainnet, recorded from the chain and the explorer rather than from this repository's source — the source is strictly NEWER than what is live. This file is a record, not configuration: no deploy script reads it. It is verified by 'yarn verify:deployment' (scripts/verify-deployment-record.mjs) and consumed by test/deployment.rehearsal.test.ts, which rehearses the real deploy scripts with these arguments, by test/deployed-generation, which compares the deployed code with these hashes, and by scripts/estimate_deployment.ts, which uses the TextNFT arguments as defaults.",
   "_captured": "2026-09-01, from https://rpc.vinuchain.org (eth_getCode, eth_getBalance) and https://mainnet.vinuexplorer.org/api (getsourcecode, /api/v2/addresses)",
   "chainId": 207,
   "rpc": "https://rpc.vinuchain.org",

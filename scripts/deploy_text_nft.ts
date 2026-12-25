@@ -10,9 +10,8 @@ function requiredValue(name: string): string {
 }
 
 // Exported so test/deployment.rehearsal.test.ts can drive the real script
-// against the in-process Hardhat network. The CLI path below is unchanged;
-// without the `require.main` guard, importing this module would run the deploy
-// and then process.exit(0) out of the test runner.
+// against the in-process Hardhat network. Without the `require.main` guard,
+// importing this module would run the deploy.
 export async function main() {
     const TextNFT = await hre.ethers.getContractFactory("TextNFT");
 
@@ -31,10 +30,8 @@ export async function main() {
 }
 
 if (require.main === module) {
-    main()
-      .then(() => process.exit(0))
-      .catch((error) => {
+    main().catch((error) => {
         console.error(error);
-        process.exit(1);
-      });
+        process.exitCode = 1;
+    });
 }

@@ -32,8 +32,8 @@ describe("hardhat config", function () {
 
     const readChainIds = (env: NodeJS.ProcessEnv) => {
         const out = execFileSync(
-            "npx",
-            ["hardhat", "run", probe, "--network", "hardhat"],
+            process.execPath,
+            [require.resolve("hardhat/internal/cli/bootstrap"), "run", probe, "--network", "hardhat"],
             { encoding: "utf8", env: { ...process.env, ...env } }
         );
         const line = out.split("\n").find((l) => l.startsWith("CHAINIDS "));
