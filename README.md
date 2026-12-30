@@ -189,12 +189,15 @@ yarn hardhat verify --network vinuchain <deployed-address> <constructor-args...>
 
 ## Operations
 
-The marketplace owner can pause/unpause trading and manage platform fees. Fee increases must wait through the 7-day timelock; decreases apply immediately.
+The marketplace owner can pause or resume trading. In both versions, the
+owner can lower the platform fee immediately. To raise it, the owner must
+request a higher fee, wait at least seven days and then apply the increase.
+The fee does not change automatically when the wait ends.
 
-The commission setter and these getters compare as follows:
-
-| | Deployed generation (`0xcA396A95E0EB8B6804e25F9db131780a60564047`) | This source (next generation) |
+| | Deployed generation (`0xcA396A95E0EB8B6804e25F9db131780a60564047`) | Current repository source |
 |---|---|---|
+| Fee increase request | The requested fee must exceed the current fee and fit in a `uint16`. There is no 10% cap. | The requested fee must exceed the current fee and cannot exceed 1,000 basis points (10%). |
+| Fee decrease while an increase is pending | The pending fee and its original unlock time stay in effect. | The decrease clears the pending fee and unlock time. Raising the fee requires a new request and a new seven-day wait. |
 | Commission setter | `setCommissionAccount(address)` | `setCommissionAccount(address)` |
 | Event the setter emits | none | `CommissionAccountChanged(address,address)` |
 | Parameter bounds the setter declares | none | `_commissionAccount != address(0)` |
@@ -202,7 +205,7 @@ The commission setter and these getters compare as follows:
 | `MAX_AMOUNT()` (`0xd40dc870`) | internal storage, no getter; the call reverts | public constant, `type(int256).max` |
 | `platformFeePercentage()` (`0xcdd78cfc`) | `500` (5%) | `500` (5%) at construction |
 
-Sources: the deployed generation's verified [`NFTCommissions.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/NFTCommissions.sol) and [`Marketplace.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/Marketplace.sol), and this repository's [`contracts/`](contracts). The deployed getters were read with `eth_call` on chain 207 at block 15728596.
+Compare the deployed generation's verified [`NFTCommissions.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/NFTCommissions.sol) and [`Marketplace.sol`](https://github.com/VinuChain/Vinuchain-Lists/blob/bb2276ab03c07d78035183611dbe09c2d6dcfce0/contracts/vinunft/Marketplace.sol) with the current [`NFTCommissions.sol`](contracts/NFTCommissions.sol) and [`Marketplace.sol`](contracts/Marketplace.sol). The table uses `eth_call` results from chain 207 at block 15773295. The [deployment record](deployments/vinuchain-207.json) also documents both reverts at block 15728596.
 
 Keep the owner key in controlled custody. A multisig or timelock owner is preferred for production deployments. If a deployment is already live, contract changes require a migration plan and frontend ABI/address sync.
 
