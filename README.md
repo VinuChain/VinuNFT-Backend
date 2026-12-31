@@ -197,7 +197,7 @@ The fee does not change automatically when the wait ends.
 | | Deployed generation (`0xcA396A95E0EB8B6804e25F9db131780a60564047`) | Current repository source |
 |---|---|---|
 | Fee increase request | The requested fee must exceed the current fee and fit in a `uint16`. There is no 10% cap. | The requested fee must exceed the current fee and cannot exceed 1,000 basis points (10%). |
-| Fee decrease while an increase is pending | The pending fee and its original unlock time stay in effect. | The decrease clears the pending fee and unlock time. Raising the fee requires a new request and a new seven-day wait. |
+| Fee decrease while an increase is pending | The pending fee and its original unlock time are kept. | The decrease clears the pending fee and unlock time. Raising the fee requires a new request and a new seven-day wait. |
 | Commission setter | `setCommissionAccount(address)` | `setCommissionAccount(address)` |
 | Event the setter emits | none | `CommissionAccountChanged(address,address)` |
 | Parameter bounds the setter declares | none | `_commissionAccount != address(0)` |
