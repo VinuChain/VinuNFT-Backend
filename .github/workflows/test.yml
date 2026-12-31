@@ -20,7 +20,12 @@ jobs:
       - run: yarn audit:prod
       - run: yarn compile
       - run: yarn typecheck
-      - run: yarn lint
+      # solhint exits before a pipe drains, which cuts off its report. Use a file.
+      - name: Lint
+        run: |
+          yarn lint > /tmp/lint-output.txt 2>&1 && status=0 || status=$?
+          cat /tmp/lint-output.txt
+          exit "$status"
       - run: yarn test
       # `shell: bash` turns on pipefail, so a failing coverage run fails this step
       # instead of being hidden by tee.
